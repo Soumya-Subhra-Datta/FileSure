@@ -23,8 +23,8 @@ Build and ship a production-quality company-search platform for the supplied Fil
 | 6. Optional Cerebras assistant | ✅ Complete (code/tests) | Server-side SDK wrapper, `POST /api/ai/search-assist`, `GET /api/ai/status`, guarded UI flow, strict notice; mocked tests cover success and every failure type. Live smoke pending key + approval. |
 | 7. Browser E2E | ✅ Complete | 19 Playwright Chromium tests passing against synthetic mocked API. |
 | 8. Docs, CI, hosting configs | ✅ Complete | README, architecture, API, deployment, testing docs; `render.yaml`, `vercel.json`, `.github/workflows/ci.yml`. |
-| 9. Git history | ✅ Local commits created | `feat: build Filesure company search platform`, followed by `feat(ai): integrate Cerebras search assistant`; push pending repository URL/access. |
-| 10. Cloud deployment | ⏳ Pending owner inputs | Needs GitHub repo, TiDB Cloud, Render, Vercel access. See [`docs/deployment.md`](docs/deployment.md). |
+| 9. Git history | ✅ Pushed to GitHub | `feat: build Filesure company search platform` (`10fb700`), followed by `feat(ai): integrate Cerebras search assistant` (`23f20e9`); pushed to `main` at https://github.com/Soumya-Subhra-Datta/FileSure. |
+| 10. Cloud deployment | ⏳ Pending owner inputs | Repository is pushed; needs TiDB Cloud, Render and Vercel access. See [`docs/deployment.md`](docs/deployment.md). |
 | 11. Live Cerebras smoke | ⏳ Pending key + explicit approval | Procedure in [`docs/testing.md`](docs/testing.md#6-manual-and-live-checks). |
 | 12. AI chat transcripts | ⏳ Pending user exports | Policy and placeholders in [`ai-chats/README.md`](ai-chats/README.md). |
 
@@ -64,7 +64,8 @@ Build and ship a production-quality company-search platform for the supplied Fil
 - [x] Lint, typecheck and production builds pass across workspaces.
 - [x] CI workflow (GitHub Actions) runs lint, typecheck, tests, build and Playwright E2E with no secrets.
 - [x] Render Blueprint + Vercel config + deployment runbook.
-- [ ] Public GitHub repository push and live deployment (pending owner inputs).
+- [x] Public GitHub repository push: https://github.com/Soumya-Subhra-Datta/FileSure (`main`).
+- [ ] Live deployment on Render + Vercel (pending owner inputs).
 - [ ] User-exported AI chat transcripts added under `ai-chats/`.
 
 ## 4. Key architecture decisions
@@ -102,7 +103,7 @@ Build and ship a production-quality company-search platform for the supplied Fil
 | Secondary AI action near search/no-result; compact loading; distinct panel; exact notice | `SearchForm.tsx`, `NoResultsState.tsx`, `AiAssistButton.tsx`, `AiAssistPanel.tsx`, dedupe logic in `App.tsx` | `App.ai.test.tsx`, `ai-assist.spec.ts` |
 | No per-keystroke AI; timeouts; limits; rate limiting; graceful failures; works without AI | `useAiAssist.ts`, `rateLimits.ts`, `cerebras.service.ts`, `AiAssistPanel.tsx`, disabled states | `App.ai.test.tsx`, `ai-assist.spec.ts`, `ai.routes.test.ts`, `cerebras.service.test.ts` |
 | Tests mock Cerebras; live smoke only after approval | Fake `CerebrasClientLike`; E2E `page.route`; manual live checklist | Test files; [`testing.md`](docs/testing.md#6-manual-and-live-checks) |
-| Update env examples, `.gitignore`, README, docs, plan; separate AI commit | `.env.example` files, `.gitignore`, `README.md`, `docs/*`, this file, Git history | `git log` (local commits); docs review |
+| Update env examples, `.gitignore`, README, docs, plan; separate AI commit | `.env.example` files, `.gitignore`, `README.md`, `docs/*`, this file, Git history | `git log` (2 commits, pushed to GitHub); docs review |
 | Never ask for secrets in chat; approval before destructive/production-credential actions | No secrets committed or requested; docs direct secrets to local `.env`/Render dashboard; approval gates documented | This file, README, [`deployment.md`](docs/deployment.md) |
 | AI chat transcripts exported by user, never fabricated | `ai-chats/README.md` explicitly reserves folder; placeholders only | Folder contents |
 
@@ -124,13 +125,13 @@ Not yet executed (require owner credentials/approval):
 - Remote TiDB migration, dry-run/apply import and idempotent second apply.
 - Render and Vercel deployments plus post-deployment HTTP/browser checks.
 - Live Cerebras call and smoke test.
-- Pushing commits to a remote GitHub repository.
+
+Completed owner step: the repository was pushed to https://github.com/Soumya-Subhra-Datta/FileSure (`main` at `23f20e9`).
 
 ## 7. Remaining tasks and ownership
 
 | Task | Owner | Inputs needed | Notes |
 |---|---|---|---|
-| Create/provide public GitHub repository and push | Owner + agent | Repository URL and push access | Do not ask for passwords/tokens in chat; configure Git credentials locally or add the agent's key to the repo. |
 | Provision TiDB Cloud and run migrations/import | Owner + agent | `DATABASE_URL` configured locally / in Render; approval before remote writes | Run dry-run first; confirm 600 companies / 90 aliases and second apply unchanged. |
 | Deploy API to Render | Owner + agent | Render account/repo access; `DATABASE_URL`, `FRONTEND_ORIGIN`; optional `CEREBRAS_API_KEY` | Blueprint `render.yaml`; verify `/api/health`. |
 | Deploy web to Vercel | Owner + agent | Vercel account; `VITE_API_BASE_URL`; resulting domain added to Render `FRONTEND_ORIGIN` | `vercel.json`; redeploy after env changes. |

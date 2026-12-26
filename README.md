@@ -256,7 +256,7 @@ See [`PROJECT_PLAN.md`](PROJECT_PLAN.md) for scope, decisions, requirement trace
 - [x] Search UI, accessibility/responsive states, optional AI assistant
 - [x] Automated verification: 269 API tests, 105 web tests, 19 Playwright E2E tests, lint, typecheck, builds
 - [x] CI, Render/Vercel configs, deployment/testing/API/architecture docs
-- [ ] Push to the owner-provided public GitHub repository
+- [x] Pushed to the [public GitHub repository](https://github.com/Soumya-Subhra-Datta/FileSure) (`main`, 2 commits)
 - [ ] Provision TiDB Cloud, Render and Vercel; run production migrations/import and update the live URLs here
 - [ ] Enable Cerebras with the owner-configured key and run the approved live smoke test
 - [ ] Add user-exported AI chat transcripts to `ai-chats/`
