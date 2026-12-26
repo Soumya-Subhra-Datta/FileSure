@@ -17,6 +17,10 @@ describe('loadConfig', () => {
       dbPoolSize: 10,
       trustProxyHops: 0,
       frontendOrigins: ['http://localhost:5173', 'http://localhost:4173'],
+      cerebrasApiKey: null,
+      cerebrasModel: 'qwen-3.8-27b',
+      cerebrasEnabled: false,
+      cerebrasTimeoutMs: 8000,
     });
   });
 
@@ -38,18 +42,41 @@ describe('loadConfig', () => {
     expect(loadConfig({ NODE_ENV: 'development' }).trustProxyHops).toBe(0);
   });
 
-  it('supports database SSL, custom CA path and pool size overrides', () => {
+  it.each(['true', 'TRUE', '1', 'yes', 'on'])('enables the assistant when flag=%s and a key exists', (flag) => {
+    const config = loadConfig({
+      CEREBRAS_ENABLED: flag,
+      CEREBRAS_API_KEY: '  test-key  ',
+    });
+    expect(config.cerebrasEnabled).toBe(true);
+    expect(config.cerebrasApiKey).toBe('test-key');
+  });
+
+  it.each(['false', '0', 'no', 'off', ''])('keeps the assistant disabled when flag=%j', (flag) => {
+    const config = loadConfig({ CEREBRAS_ENABLED: flag, CEREBRAS_API_KEY: 'test-key' });
+    expect(config.cerebrasEnabled).toBe(false);
+  });
+
+  it('forces the assistant off when no API key is present', () => {
+    expect(loadConfig({ CEREBRAS_ENABLED: 'true' }).cerebrasEnabled).toBe(false);
+    expect(loadConfig({ CEREBRAS_ENABLED: 'true', CEREBRAS_API_KEY: '   ' }).cerebrasEnabled).toBe(false);
+  });
+
+  it('supports database SSL, custom CA path, pool size and assistant timeout overrides', () => {
     const config = loadConfig({
       DATABASE_URL: 'mysql://user:pass@host:4000/db',
       DB_SSL: 'true',
       DB_SSL_CA: ' /etc/ssl/certs/ca.pem ',
       DB_POOL_SIZE: '15',
+      CEREBRAS_MODEL: 'custom-model',
+      CEREBRAS_TIMEOUT_MS: '12000',
     });
     expect(config).toMatchObject({
       databaseUrl: 'mysql://user:pass@host:4000/db',
       dbSsl: true,
       dbSslCaPath: '/etc/ssl/certs/ca.pem',
       dbPoolSize: 15,
+      cerebrasModel: 'custom-model',
+      cerebrasTimeoutMs: 12000,
     });
   });
 
@@ -58,8 +85,11 @@ describe('loadConfig', () => {
     [{ PORT: '70000' }],
     [{ PORT: 'abc' }],
     [{ DB_POOL_SIZE: '0' }],
+    [{ CEREBRAS_TIMEOUT_MS: '500' }],
+    [{ CEREBRAS_TIMEOUT_MS: '60000' }],
     [{ TRUST_PROXY_HOPS: '20' }],
     [{ NODE_ENV: 'staging' }],
+    [{ CEREBRAS_MODEL: '   ' }],
   ])('rejects invalid environment configuration %j', (source) => {
     expect(() => loadConfig(source)).toThrow();
   });

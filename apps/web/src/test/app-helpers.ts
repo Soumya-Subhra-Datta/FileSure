@@ -3,7 +3,12 @@ import { createElement } from 'react';
 import { vi } from 'vitest';
 import { App } from '../App';
 import { ApiError, api, type RequestControl, type SearchCompaniesParams } from '../lib/api';
-import type { CompanyDetail, FilterOptions, SearchResponse } from '../types/api';
+import type {
+  AiAssistResponse,
+  CompanyDetail,
+  FilterOptions,
+  SearchResponse,
+} from '../types/api';
 import { ASTER_RESULT, SYNTHETIC_FILTERS, makeCompanyDetail, makeSearchResponse } from './fixtures';
 
 export type SearchMock = (
@@ -11,12 +16,17 @@ export type SearchMock = (
   control?: RequestControl,
 ) => Promise<SearchResponse>;
 
+export type AssistMock = (query: string, control?: RequestControl) => Promise<AiAssistResponse>;
+
 export type DetailMock = (id: number, control?: RequestControl) => Promise<CompanyDetail>;
 
 export interface ApiMockOptions {
+  aiEnabled?: boolean;
+  aiStatusError?: boolean;
   filters?: FilterOptions;
   filtersError?: boolean;
   search?: SearchMock;
+  assist?: AssistMock;
   detail?: DetailMock;
 }
 
@@ -29,6 +39,14 @@ export function setupApi(options: ApiMockOptions = {}) {
     );
   } else {
     filtersSpy.mockResolvedValue(options.filters ?? SYNTHETIC_FILTERS);
+  }
+
+  const aiEnabled = options.aiEnabled ?? false;
+  const statusSpy = vi.spyOn(api, 'getAiStatus');
+  if (options.aiStatusError) {
+    statusSpy.mockRejectedValue(new ApiError('NETWORK_ERROR', 'Network unavailable.'));
+  } else {
+    statusSpy.mockResolvedValue({ enabled: aiEnabled, provider: aiEnabled ? 'cerebras' : null });
   }
 
   const searchSpy = vi.spyOn(api, 'searchCompanies');
@@ -44,10 +62,20 @@ export function setupApi(options: ApiMockOptions = {}) {
         })),
   );
 
+  const assistSpy = vi.spyOn(api, 'assistSearch');
+  assistSpy.mockImplementation(
+    options.assist ??
+      (async () => ({
+        success: true as const,
+        suggestions: [],
+        message: 'No alternative search phrases were suggested.',
+      })),
+  );
+
   const detailSpy = vi.spyOn(api, 'getCompany');
   detailSpy.mockImplementation(options.detail ?? (async () => makeCompanyDetail()));
 
-  return { filtersSpy, searchSpy, detailSpy };
+  return { filtersSpy, statusSpy, searchSpy, assistSpy, detailSpy };
 }
 
 export function renderApp(options: { debounceMs?: number; url?: string } = {}) {
@@ -71,4 +99,8 @@ export function submitQuery(value: string): void {
   const form = getSearchInput().closest('form');
   if (!form) throw new Error('Search form was not found.');
   fireEvent.submit(form);
+}
+
+export function getAiPanel(): HTMLElement {
+  return screen.getByRole('region', { name: 'AI search suggestions' });
 }

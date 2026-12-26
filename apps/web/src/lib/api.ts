@@ -1,4 +1,6 @@
 import type {
+  AiAssistResponse,
+  AiStatus,
   ApiErrorPayload,
   CompanyDetail,
   FilterOptions,
@@ -59,6 +61,8 @@ export function buildApiUrl(baseUrl: string, path: string, query?: Record<string
 interface RequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
+  method?: 'GET' | 'POST';
+  body?: unknown;
   query?: Record<string, string>;
 }
 
@@ -76,7 +80,7 @@ function extractErrorPayload(payload: unknown): ApiErrorPayload['error'] | null 
 }
 
 async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { signal, timeoutMs = WEB_CONFIG.searchTimeoutMs, query } = options;
+  const { signal, timeoutMs = WEB_CONFIG.searchTimeoutMs, method = 'GET', body, query } = options;
   if (signal?.aborted) throw createAbortError();
 
   const controller = new AbortController();
@@ -91,10 +95,14 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
   }, timeoutMs);
 
   try {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+
     const response = await fetch(buildApiUrl(WEB_CONFIG.apiBaseUrl, path, query), {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
+      method,
+      headers,
       signal: controller.signal,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
 
     const text = await response.text();
@@ -201,5 +209,22 @@ export const api = {
       signal: control.signal,
     });
     return response.data;
+  },
+
+  async getAiStatus(control: RequestControl = {}): Promise<AiStatus> {
+    const response = await requestJson<{ data: AiStatus }>('/api/ai/status', {
+      signal: control.signal,
+      timeoutMs: 5000,
+    });
+    return response.data;
+  },
+
+  async assistSearch(query: string, control: RequestControl = {}): Promise<AiAssistResponse> {
+    return requestJson<AiAssistResponse>('/api/ai/search-assist', {
+      method: 'POST',
+      body: { query },
+      signal: control.signal,
+      timeoutMs: WEB_CONFIG.aiTimeoutMs,
+    });
   },
 };

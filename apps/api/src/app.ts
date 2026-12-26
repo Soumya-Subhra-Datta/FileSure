@@ -4,18 +4,26 @@ import helmet from 'helmet';
 import type { AppConfig } from './config/env.js';
 import { AppError } from './errors.js';
 import { createErrorHandler, notFoundHandler, type Logger } from './middleware/errorHandler.js';
-import { createApiRateLimiter, type RateLimitOptions } from './middleware/rateLimits.js';
+import {
+  createAiRateLimiter,
+  createApiRateLimiter,
+  type RateLimitOptions,
+} from './middleware/rateLimits.js';
 import type { CompanyService } from './modules/companies/companies.service.js';
+import { createAiRouter } from './routes/ai.routes.js';
 import { createCompaniesRouter } from './routes/companies.routes.js';
+import type { SearchAssistant } from './services/cerebras.service.js';
 
 export interface RateLimitSettings {
   enabled?: boolean;
+  ai?: RateLimitOptions;
   api?: RateLimitOptions;
 }
 
 export interface CreateAppOptions {
   config: AppConfig;
   companyService: CompanyService;
+  assistant: SearchAssistant;
   rateLimits?: RateLimitSettings;
   logger?: Logger;
 }
@@ -39,7 +47,7 @@ export function createCorsOriginChecker(allowedOrigins: string[]) {
 }
 
 export function createApp(options: CreateAppOptions): Express {
-  const { config, companyService } = options;
+  const { config, companyService, assistant } = options;
   const logger = options.logger ?? console;
   const rateLimitsEnabled = options.rateLimits?.enabled ?? true;
   const app = express();
@@ -74,9 +82,11 @@ export function createApp(options: CreateAppOptions): Express {
   });
 
   if (rateLimitsEnabled) {
+    app.use('/api/ai/search-assist', createAiRateLimiter(options.rateLimits?.ai));
     app.use('/api/companies', createApiRateLimiter(options.rateLimits?.api));
   }
 
+  app.use('/api/ai', createAiRouter(assistant));
   app.use('/api/companies', createCompaniesRouter(companyService));
 
   app.use(notFoundHandler);

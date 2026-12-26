@@ -27,3 +27,13 @@ export class DatabaseUnavailableError extends AppError {
     super(503, 'DATABASE_UNAVAILABLE', message);
   }
 }
+
+export class AiError extends AppError {
+  constructor(
+    statusCode: number,
+    code: 'AI_DISABLED' | 'AI_UNAVAILABLE' | 'AI_TIMEOUT' | 'AI_RATE_LIMITED' | 'AI_INVALID_RESPONSE',
+    message: string,
+  ) {
+    super(statusCode, code, message);
+  }
+}

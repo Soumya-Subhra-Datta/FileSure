@@ -1,10 +1,10 @@
 # Render Blueprint for the Filesure API.
 # Docs: https://render.com/docs/blueprint-spec
 #
-# The frontend is deployed separately on Vercel (see vercel.json).
-# Secret values (DATABASE_URL and FRONTEND_ORIGIN) are intentionally not stored
-# here: Render prompts for variables marked `sync: false` during Blueprint
-# creation.
+# The frontend is deployed separately on Vercel (see vercel.json and
+# docs/deployment.md). Secret values (DATABASE_URL, FRONTEND_ORIGIN and
+# CEREBRAS_API_KEY) are intentionally not stored here: Render prompts for
+# variables marked `sync: false` during Blueprint creation.
 services:
   - type: web
     name: filesure-api
@@ -30,3 +30,11 @@ services:
         value: "1"
       - key: FRONTEND_ORIGIN
         sync: false
+      - key: CEREBRAS_ENABLED
+        value: "false"
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: CEREBRAS_MODEL
+        value: qwen-3.8-27b
+      - key: CEREBRAS_TIMEOUT_MS
+        value: "8000"

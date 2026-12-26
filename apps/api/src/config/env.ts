@@ -38,6 +38,10 @@ const envSchema = z.object({
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).optional(),
   FRONTEND_ORIGIN: z.string().default('http://localhost:5173,http://localhost:4173'),
+  CEREBRAS_API_KEY: optionalString,
+  CEREBRAS_MODEL: z.string().trim().min(1).default('qwen-3.8-27b'),
+  CEREBRAS_ENABLED: booleanFromString(false),
+  CEREBRAS_TIMEOUT_MS: z.coerce.number().int().min(1000).max(20000).default(8000),
 });
 
 export interface AppConfig {
@@ -49,11 +53,16 @@ export interface AppConfig {
   dbPoolSize: number;
   trustProxyHops: number;
   frontendOrigins: string[];
+  cerebrasApiKey: string | null;
+  cerebrasModel: string;
+  cerebrasEnabled: boolean;
+  cerebrasTimeoutMs: number;
 }
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.parse(source);
   const databaseUrl = parsed.DATABASE_URL ?? null;
+  const cerebrasApiKey = parsed.CEREBRAS_API_KEY ?? null;
   const frontendOrigins = parsed.FRONTEND_ORIGIN.split(',')
     .map((origin) => origin.trim().replace(/\/$/, ''))
     .filter(Boolean);
@@ -68,5 +77,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     trustProxyHops:
       parsed.TRUST_PROXY_HOPS ?? (parsed.NODE_ENV === 'production' ? 1 : 0),
     frontendOrigins,
+    cerebrasApiKey,
+    cerebrasModel: parsed.CEREBRAS_MODEL,
+    // A missing key always disables the assistant, regardless of the flag.
+    cerebrasEnabled: parsed.CEREBRAS_ENABLED && Boolean(cerebrasApiKey),
+    cerebrasTimeoutMs: parsed.CEREBRAS_TIMEOUT_MS,
   };
 }

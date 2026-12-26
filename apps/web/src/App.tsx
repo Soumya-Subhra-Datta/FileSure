@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AiAssistPanel } from './components/AiAssistPanel';
 import { BrandHeader } from './components/BrandHeader';
 import { CompanyDetailsDialog } from './components/CompanyDetailsDialog';
 import { FilterBar } from './components/FilterBar';
@@ -13,12 +14,14 @@ import { ResultCard } from './components/ResultCard';
 import { ResultSkeletons } from './components/ResultSkeletons';
 import { SearchErrorState } from './components/SearchErrorState';
 import { SearchForm } from './components/SearchForm';
+import { useAiAssist } from './hooks/useAiAssist';
+import { useAiAvailability } from './hooks/useAiAvailability';
 import { useCompanySearch } from './hooks/useCompanySearch';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { useFilterOptions } from './hooks/useFilterOptions';
 import { PAGE_SIZE, WEB_CONFIG } from './lib/config';
 import { formatResultRange } from './lib/format';
-import { validateSearchQuery } from './lib/search-query';
+import { canAssistQuery, validateSearchQuery } from './lib/search-query';
 import type { SearchResultItem } from './types/api';
 
 export interface AppProps {
@@ -67,10 +70,18 @@ export function App({ debounceMs }: AppProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
   const resultsHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const aiTriggerRef = useRef<HTMLButtonElement | null>(null);
   const focusResultsAfterSearchRef = useRef(false);
 
   const filterOptions = useFilterOptions();
   const options = filterOptions.state.phase === 'success' ? filterOptions.state.options : null;
+
+  const aiAvailability = useAiAvailability();
+  const {
+    state: aiState,
+    request: requestAi,
+    reset: resetAi,
+  } = useAiAssist({ onDisabled: aiAvailability.disable });
 
   // Client-side query validation (mirrors the API rules) decides whether a
   // search request is sent at all. Valid queries always go to the search API.
@@ -131,8 +142,8 @@ export function App({ debounceMs }: AppProps) {
     }
   }, [trimmedDebounced, filters.state, filters.status, page]);
 
-  // After an example is submitted, move focus to the results heading once the
-  // search resolves so keyboard and screen-reader users land there.
+  // After an AI suggestion or example is submitted, move focus to the results
+  // heading once the search resolves so keyboard and screen-reader users land there.
   useEffect(() => {
     if (!focusResultsAfterSearchRef.current) return;
     if (searchState.phase === 'success' || searchState.phase === 'error') {
@@ -165,6 +176,7 @@ export function App({ debounceMs }: AppProps) {
   const handleQueryChange = (value: string) => {
     setQueryInput(value);
     if (page !== 1) setPage(1);
+    resetAi();
   };
 
   const handleSubmit = () => {
@@ -176,6 +188,7 @@ export function App({ debounceMs }: AppProps) {
     if (page !== 1) setPage(1);
     if (filters.state !== '' || filters.status !== '') setFilters({ state: '', status: '' });
     flushDebounce('');
+    resetAi();
     inputRef.current?.focus();
   };
 
@@ -183,6 +196,7 @@ export function App({ debounceMs }: AppProps) {
     focusResultsAfterSearchRef.current = true;
     setQueryInput(query);
     if (page !== 1) setPage(1);
+    resetAi();
     flushDebounce(query);
   };
 
@@ -190,6 +204,7 @@ export function App({ debounceMs }: AppProps) {
     setQueryInput('');
     if (page !== 1) setPage(1);
     if (filters.state !== '' || filters.status !== '') setFilters({ state: '', status: '' });
+    resetAi();
     setSelectedCompany(null);
     flushDebounce('');
     inputRef.current?.focus();
@@ -211,12 +226,42 @@ export function App({ debounceMs }: AppProps) {
     scrollToResults();
   };
 
+  const handleAiAssist = () => {
+    if (!aiAvailability.enabled || aiState.status === 'loading') return;
+    if (!canAssistQuery(queryInput)) return;
+    void requestAi(queryInput.trim());
+  };
+
+  const handleApplySuggestion = (suggestion: string) => {
+    focusResultsAfterSearchRef.current = true;
+    const rerunSameQuery = suggestion.trim() === trimmedDebounced && searchEnabled;
+    setQueryInput(suggestion);
+    if (page !== 1) setPage(1);
+    resetAi();
+    flushDebounce(suggestion);
+    // A suggestion identical to the committed query still runs through the
+    // search API so the applied suggestion is always verified by the database.
+    if (rerunSameQuery) retrySearch();
+  };
+
+  const handleDismissAi = () => {
+    resetAi();
+    const trigger = aiTriggerRef.current;
+    if (trigger?.isConnected) {
+      trigger.focus({ preventScroll: true });
+    } else {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  };
+
   const handleCloseDialog = useCallback(() => setSelectedCompany(null), []);
 
   // Derived display state.
   const showWorkspace = validation.status !== 'empty';
   const totalCompanies = options?.totalCompanies ?? null;
   const hasActiveFilters = filters.state !== '' || filters.status !== '';
+  const aiLoading = aiState.status === 'loading';
+  const aiEligible = aiAvailability.enabled && canAssistQuery(queryInput);
 
   const phase = searchEnabled ? searchState.phase : 'idle';
   const pagination =
@@ -224,6 +269,14 @@ export function App({ debounceMs }: AppProps) {
   const hint = phase === 'success' && searchState.response ? searchState.response.meta.hint : null;
   const outOfRange =
     pagination !== null && pagination.total > 0 && pagination.page > pagination.totalPages;
+  // The no-results card carries its own AI action; avoid showing two identical
+  // buttons at once by hiding the search-form copy while that card is visible.
+  const noResultsVisible =
+    validation.status === 'valid' &&
+    phase === 'success' &&
+    pagination !== null &&
+    !outOfRange &&
+    (pagination.total === 0 || (searchState.response?.data.length ?? 0) === 0);
 
   let summaryText = '';
   if (phase === 'loading') {
@@ -262,6 +315,11 @@ export function App({ debounceMs }: AppProps) {
               onClear={handleClear}
               inputRef={inputRef}
               loading={phase === 'loading'}
+              aiEnabled={aiAvailability.enabled}
+              aiEligible={aiEligible && !noResultsVisible}
+              aiLoading={aiLoading}
+              onAiAssist={handleAiAssist}
+              aiTriggerRef={aiTriggerRef}
             />
           </div>
 
@@ -289,6 +347,13 @@ export function App({ debounceMs }: AppProps) {
                     onFilterChange={handleFilterChange}
                     onClearFilters={handleClearFilters}
                     onRetryOptions={filterOptions.retry}
+                  />
+
+                  <AiAssistPanel
+                    state={aiState}
+                    onApplySuggestion={handleApplySuggestion}
+                    onDismiss={handleDismissAi}
+                    onRetry={(query) => void requestAi(query)}
                   />
 
                   <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
@@ -349,6 +414,10 @@ export function App({ debounceMs }: AppProps) {
                             query={validation.query}
                             hint={hint}
                             hasActiveFilters={hasActiveFilters}
+                            aiEnabled={aiAvailability.enabled}
+                            aiLoading={aiLoading}
+                            aiTriggerRef={aiTriggerRef}
+                            onAiAssist={handleAiAssist}
                             onClearFilters={handleClearFilters}
                             onEditSearch={focusSearchInput}
                           />

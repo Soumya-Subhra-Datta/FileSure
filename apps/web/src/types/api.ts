@@ -93,6 +93,17 @@ export interface CompanyDetail {
   aliases: Array<{ name: string; type: string }>;
 }
 
+export interface AiStatus {
+  enabled: boolean;
+  provider: string | null;
+}
+
+export interface AiAssistResponse {
+  success: true;
+  suggestions: string[];
+  message: string;
+}
+
 export interface ApiErrorPayload {
   success: false;
   error: {

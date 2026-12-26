@@ -52,10 +52,10 @@ const FILTERS_FALLBACK = {
 };
 
 test.describe('idle workspace and live examples', () => {
-  test('shows the hero, examples, features and disclaimer without search calls', async ({
+  test('shows the hero, examples, features and disclaimer without search or AI calls', async ({
     page,
   }) => {
-    const api = await setupApi(page);
+    const api = await setupApi(page, { aiEnabled: true });
     await page.goto('/');
 
     await expect(
@@ -83,8 +83,13 @@ test.describe('idle workspace and live examples', () => {
     await expect(
       footer.getByText(/Company details are shown as recorded in the supplied dataset/),
     ).toBeVisible();
+    await expect(
+      footer.getByText(/AI suggestions are unverified search ideas only — never company records/),
+    ).toBeVisible();
 
+    await expect(page.getByRole('button', { name: /Improve my search with AI/i })).toHaveCount(0);
     expect(api.getSearchCalls()).toBe(0);
+    expect(api.getAssistCalls()).toBe(0);
   });
 
   test('runs an example search, copies the company number and opens full details', async ({

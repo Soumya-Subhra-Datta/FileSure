@@ -1,10 +1,16 @@
 import { Check, Pencil, SearchX, X } from 'lucide-react';
+import type { RefObject } from 'react';
 import type { SearchHint } from '../types/api';
+import { AiAssistButton } from './AiAssistButton';
 
 interface NoResultsStateProps {
   query: string;
   hint: SearchHint | null;
   hasActiveFilters: boolean;
+  aiEnabled: boolean;
+  aiLoading: boolean;
+  aiTriggerRef?: RefObject<HTMLButtonElement | null>;
+  onAiAssist: () => void;
   onClearFilters: () => void;
   onEditSearch: () => void;
 }
@@ -27,6 +33,10 @@ export function NoResultsState({
   query,
   hint,
   hasActiveFilters,
+  aiEnabled,
+  aiLoading,
+  aiTriggerRef,
+  onAiAssist,
   onClearFilters,
   onEditSearch,
 }: NoResultsStateProps) {
@@ -77,6 +87,14 @@ export function NoResultsState({
       </ul>
 
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+        {aiEnabled && (
+          <AiAssistButton
+            onClick={onAiAssist}
+            loading={aiLoading}
+            buttonRef={aiTriggerRef}
+            className="h-11 px-5 text-sm"
+          />
+        )}
         {hasActiveFilters && (
           <button type="button" onClick={onClearFilters} className="btn-primary h-11 px-5 text-sm">
             <X aria-hidden="true" className="h-4 w-4" />

@@ -4,11 +4,12 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config/env.js';
 import { DatabaseUnavailableError } from '../src/errors.js';
 import { CompanyService } from '../src/modules/companies/companies.service.js';
+import { DisabledSearchAssistant } from '../src/services/search-assistant.service.js';
 import { InMemoryCompanyRepository, SYNTHETIC_FILTER_OPTIONS } from './helpers/fixtures.js';
 
 function makeApp(options: {
   repo?: InMemoryCompanyRepository;
-  rateLimits?: { enabled?: boolean; api?: { windowMs: number; limit: number } };
+  rateLimits?: { enabled?: boolean; api?: { windowMs: number; limit: number }; ai?: { windowMs: number; limit: number } };
   frontendOrigin?: string;
 } = {}) {
   const repo = options.repo ?? new InMemoryCompanyRepository();
@@ -20,6 +21,7 @@ function makeApp(options: {
   const app = createApp({
     config,
     companyService: new CompanyService(repo),
+    assistant: new DisabledSearchAssistant(),
     rateLimits: options.rateLimits ?? { enabled: false },
     logger,
   });
@@ -305,7 +307,7 @@ describe('routing, parsing and rate limits', () => {
   it('returns INVALID_JSON for malformed JSON bodies', async () => {
     const { app } = makeApp();
     const res = await request(app)
-      .post('/api/companies/search')
+      .post('/api/ai/search-assist')
       .set('Content-Type', 'application/json')
       .send('{"query":');
     expect(res.status).toBe(400);
@@ -315,7 +317,7 @@ describe('routing, parsing and rate limits', () => {
   it('rejects JSON bodies larger than 8 KB', async () => {
     const { app } = makeApp();
     const res = await request(app)
-      .post('/api/companies/search')
+      .post('/api/ai/search-assist')
       .set('Content-Type', 'application/json')
       .send(JSON.stringify({ query: 'a'.repeat(9000) }));
     expect(res.status).toBe(413);
@@ -327,7 +329,7 @@ describe('routing, parsing and rate limits', () => {
 
   it('rate limits the companies API when enabled but leaves health checks open', async () => {
     const { app } = makeApp({
-      rateLimits: { enabled: true, api: { windowMs: 60_000, limit: 2 } },
+      rateLimits: { enabled: true, api: { windowMs: 60_000, limit: 2 }, ai: { windowMs: 60_000, limit: 50 } },
     });
     expect((await request(app).get('/api/companies/filters')).status).toBe(200);
     expect((await request(app).get('/api/companies/filters')).status).toBe(200);

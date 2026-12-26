@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canAssistQuery,
   hasControlCharacters,
   normalizeForValidation,
   validateSearchQuery,
@@ -89,5 +90,22 @@ describe('validateSearchQuery', () => {
       expect(result.code).toBe('INVALID_QUERY');
       expect(result.title).toBe('That search contains unsupported characters');
     }
+  });
+});
+
+describe('canAssistQuery', () => {
+  it('requires two letters or digits and no control characters', () => {
+    expect(canAssistQuery('')).toBe(false);
+    expect(canAssistQuery('a')).toBe(false);
+    expect(canAssistQuery('a!')).toBe(false);
+    expect(canAssistQuery('!!!')).toBe(false);
+    expect(canAssistQuery('ab')).toBe(true);
+    expect(canAssistQuery('  Aster & Birch  ')).toBe(true);
+    expect(canAssistQuery('Aster\u0000Birch')).toBe(false);
+  });
+
+  it('rejects queries over the 200 character limit', () => {
+    expect(canAssistQuery('a'.repeat(200))).toBe(true);
+    expect(canAssistQuery('a'.repeat(201))).toBe(false);
   });
 });

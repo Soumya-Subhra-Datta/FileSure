@@ -21,8 +21,8 @@ import {
 import type { CompanyDetail, SearchResponse } from './types/api';
 
 describe('idle workspace', () => {
-  it('renders the editorial hero, live examples, features and disclaimer without calling search', async () => {
-    const { searchSpy } = setupApi();
+  it('renders the editorial hero, live examples, features and disclaimer without calling search or AI', async () => {
+    const { searchSpy, assistSpy } = setupApi();
     renderApp();
 
     expect(
@@ -49,7 +49,9 @@ describe('idle workspace', () => {
     expect(
       screen.getByText(/Company details are shown as recorded in the supplied dataset/),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Improve my search with AI/i })).not.toBeInTheDocument();
     expect(searchSpy).not.toHaveBeenCalled();
+    expect(assistSpy).not.toHaveBeenCalled();
   });
 
   it('runs an example search immediately through the search API', async () => {
@@ -508,9 +510,10 @@ describe('query validation and no-results guidance', () => {
     await waitFor(() => expect(window.location.search).toBe(''));
   });
 
-  it('shows no-results guidance and focuses the input on Edit search', async () => {
+  it('shows no-results guidance, keeps one AI action, and focuses the input on Edit search', async () => {
     const user = userEvent.setup();
-    const { searchSpy } = setupApi({
+    const { searchSpy, assistSpy } = setupApi({
+      aiEnabled: true,
       search: async (params) =>
         makeEmptySearchResponse(params.q, {
           state: params.state ?? null,
@@ -527,6 +530,12 @@ describe('query validation and no-results guidance', () => {
       screen.getByText(/We couldn’t find a company in the database for that search/),
     ).toBeInTheDocument();
     expect(screen.getByText(/Check the spelling/)).toBeInTheDocument();
+
+    const aiButtons = await screen.findAllByRole('button', {
+      name: /Improve my search with AI/i,
+    });
+    expect(aiButtons).toHaveLength(1);
+    expect(assistSpy).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Edit search' }));
     expect(getSearchInput()).toHaveFocus();

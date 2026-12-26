@@ -24,7 +24,12 @@ export function Footer() {
             shown as recorded in the supplied dataset and may not reflect the latest official records.
             Verify details with official sources before making decisions.
           </p>
-          <p>© {year} Filesure.in. Brand assets belong to their respective owners.</p>
+          <p>
+            AI suggestions are unverified search ideas only — never company records. Every company
+            shown here is retrieved from our company database after you run a search. Optional AI
+            assistance is powered by Cerebras and may be unavailable at times.
+          </p>
+          <p>© {year} Filesure.in. Brand assets belong to their respective owner.</p>
         </div>
       </div>
     </footer>

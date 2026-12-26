@@ -1,6 +1,7 @@
 import { Loader2, Search, X } from 'lucide-react';
 import type { FormEvent, RefObject } from 'react';
 import { MAX_QUERY_LENGTH } from '../lib/config';
+import { AiAssistButton } from './AiAssistButton';
 
 interface SearchFormProps {
   value: string;
@@ -9,6 +10,11 @@ interface SearchFormProps {
   onClear: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
   loading: boolean;
+  aiEnabled: boolean;
+  aiEligible: boolean;
+  aiLoading: boolean;
+  onAiAssist: () => void;
+  aiTriggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export function SearchForm({
@@ -18,6 +24,11 @@ export function SearchForm({
   onClear,
   inputRef,
   loading,
+  aiEnabled,
+  aiEligible,
+  aiLoading,
+  onAiAssist,
+  aiTriggerRef,
 }: SearchFormProps) {
   const trimmedLength = value.trim().length;
   const overLimit = trimmedLength > MAX_QUERY_LENGTH;
@@ -100,10 +111,18 @@ export function SearchForm({
         </p>
       )}
 
-      <div className="mt-3 px-1 pb-0.5">
+      <div className="mt-3 flex flex-col gap-3 px-1 pb-0.5 sm:flex-row sm:items-center sm:justify-between">
         <p id="search-help" className="text-sm leading-relaxed text-ink-muted">
           Search current names, previous names and company numbers — typos are okay.
         </p>
+        {aiEnabled && aiEligible && (
+          <AiAssistButton
+            onClick={onAiAssist}
+            loading={aiLoading}
+            buttonRef={aiTriggerRef}
+            className="h-10 shrink-0 self-start px-4 text-sm sm:self-auto"
+          />
+        )}
       </div>
     </form>
   );

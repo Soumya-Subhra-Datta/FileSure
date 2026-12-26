@@ -39,6 +39,17 @@ export default {
           DEFAULT: '#E9E1EC',
           strong: '#D9CDDE',
         },
+        // Warm amber surface reserved for the AI suggestion panel so it never
+        // reads as a company record card.
+        ai: {
+          surface: '#FFF8E8',
+          'surface-soft': '#FFFCF4',
+          'surface-strong': '#FFEDC7',
+          border: '#EFD08F',
+          ink: '#452A06',
+          muted: '#75531F',
+          accent: '#A24E08',
+        },
         status: {
           active: '#1F6B45',
           'active-bg': '#E7F5EC',

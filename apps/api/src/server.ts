@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js';
 import { createPoolFromConfig } from './db/pool.js';
 import { MySqlCompanyRepository } from './modules/companies/companies.repository.js';
 import { CompanyService } from './modules/companies/companies.service.js';
+import { CerebrasSearchAssistant } from './services/cerebras.service.js';
 
 const config = loadConfig();
 const dbPool = createPoolFromConfig(config);
@@ -15,10 +16,15 @@ if (!dbPool) {
 const pool = dbPool;
 const repository = new MySqlCompanyRepository(pool);
 const companyService = new CompanyService(repository);
-const app = createApp({ config, companyService });
+const assistant = new CerebrasSearchAssistant(config);
+const app = createApp({ config, companyService, assistant });
 
 const server = app.listen(config.port, () => {
-  console.log(`Filesure API listening on port ${config.port} (${config.nodeEnv}).`);
+  console.log(
+    `Filesure API listening on port ${config.port} (${config.nodeEnv}). AI search assistant: ${
+      assistant.isEnabled() ? 'enabled' : 'disabled'
+    }.`,
+  );
 });
 
 let shuttingDown = false;

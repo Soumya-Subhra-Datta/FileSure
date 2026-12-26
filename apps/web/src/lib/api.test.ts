@@ -210,6 +210,54 @@ describe('other api helpers', () => {
     const [url] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe('/api/companies/1');
   });
+
+  it('reads AI availability from /api/ai/status', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      mockResponse({ data: { enabled: true, provider: 'cerebras' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.getAiStatus()).resolves.toEqual({ enabled: true, provider: 'cerebras' });
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/ai/status');
+  });
+
+  it('posts only the user query to /api/ai/search-assist', async () => {
+    const payload = {
+      success: true as const,
+      suggestions: ['Aster Birch'],
+      message: 'Try a shorter search.',
+    };
+    const fetchMock = vi.fn().mockResolvedValue(mockResponse(payload));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.assistSearch('aster birhc')).resolves.toEqual(payload);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/ai/search-assist');
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    });
+    expect(JSON.parse(String(init.body))).toEqual({ query: 'aster birhc' });
+  });
+
+  it('uses the configured AI timeout for assist requests', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', hangingFetchMock());
+
+    const promise = api.assistSearch('aster birch');
+    const assertion = expect(promise).rejects.toMatchObject({ code: 'TIMEOUT' });
+    await vi.advanceTimersByTimeAsync(12_000);
+    let settled = false;
+    void promise.catch(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await assertion;
+  });
 });
 
 describe('toApiError', () => {

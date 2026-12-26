@@ -82,3 +82,11 @@ export function validateSearchQuery(rawQuery: string): QueryValidation {
 
   return { status: 'valid', query: trimmed };
 }
+
+/** Whether the query meets the AI assistant's input rules (2+ letters/digits, max 200 chars). */
+export function canAssistQuery(rawQuery: string): boolean {
+  const trimmed = rawQuery.trim();
+  if (trimmed === '' || trimmed.length > MAX_QUERY_LENGTH) return false;
+  if (hasControlCharacters(trimmed)) return false;
+  return trimmed.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
+}

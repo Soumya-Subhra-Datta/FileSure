@@ -57,8 +57,10 @@ export interface RouteResult {
 }
 
 export interface MockApiOptions {
+  aiEnabled?: boolean;
   searchDelayMs?: number;
   onSearch?: (params: SearchParams) => RouteResult | Promise<RouteResult>;
+  onAssist?: (body: { query: string }) => RouteResult | Promise<RouteResult>;
   onCompany?: (id: number) => RouteResult | Promise<RouteResult>;
   onFilters?: () => RouteResult | Promise<RouteResult>;
 }
@@ -247,16 +249,28 @@ function delay(ms: number): Promise<void> {
 export interface MockApiController {
   getSearchCalls: () => number;
   getSearchQueries: () => string[];
+  getAssistCalls: () => number;
+  getAssistQueries: () => string[];
 }
 
 export async function setupApi(page: Page, options: MockApiOptions = {}): Promise<MockApiController> {
+  const aiEnabled = options.aiEnabled ?? false;
   let searchCalls = 0;
+  let assistCalls = 0;
   const searchQueries: string[] = [];
+  const assistQueries: string[] = [];
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const pathname = url.pathname;
+
+    if (pathname === '/api/ai/status' && request.method() === 'GET') {
+      await json(route, {
+        body: { data: { enabled: aiEnabled, provider: aiEnabled ? 'cerebras' : null } },
+      });
+      return;
+    }
 
     if (pathname === '/api/companies/filters' && request.method() === 'GET') {
       const result = options.onFilters ? await options.onFilters() : { body: { data: FILTER_OPTIONS } };
@@ -292,6 +306,36 @@ export async function setupApi(page: Page, options: MockApiOptions = {}): Promis
       return;
     }
 
+    if (pathname === '/api/ai/search-assist' && request.method() === 'POST') {
+      assistCalls += 1;
+      const raw = (request.postDataJSON() ?? {}) as { query?: unknown };
+      const query = typeof raw.query === 'string' ? raw.query : '';
+      assistQueries.push(query);
+
+      if (!aiEnabled) {
+        await json(route, {
+          status: 503,
+          body: {
+            success: false,
+            error: { code: 'AI_DISABLED', message: 'AI search assistance is not enabled.' },
+          },
+        });
+        return;
+      }
+
+      const result = options.onAssist
+        ? await options.onAssist({ query })
+        : {
+            body: {
+              success: true,
+              suggestions: ['Juniper Vale', 'Kestrel & Pine'],
+              message: 'Try a shorter version of the name.',
+            },
+          };
+      await json(route, result);
+      return;
+    }
+
     await json(route, {
       status: 404,
       body: { success: false, error: { code: 'NOT_FOUND', message: 'Route not found.' } },
@@ -301,5 +345,7 @@ export async function setupApi(page: Page, options: MockApiOptions = {}): Promis
   return {
     getSearchCalls: () => searchCalls,
     getSearchQueries: () => [...searchQueries],
+    getAssistCalls: () => assistCalls,
+    getAssistQueries: () => [...assistQueries],
   };
 }
