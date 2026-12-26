@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS companies (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  company_number CHAR(21) NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  name_normalized VARCHAR(255) NOT NULL,
+  name_canonical VARCHAR(255) NOT NULL,
+  state VARCHAR(100) NOT NULL,
+  status VARCHAR(100) NOT NULL,
+  incorporated DATE NOT NULL,
+  paid_up_capital_inr BIGINT UNSIGNED NOT NULL,
+  source_row_number INT UNSIGNED NOT NULL,
+  source_raw JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_companies_company_number (company_number),
+  KEY idx_companies_state_status (state, status),
+  KEY idx_companies_name_normalized (name_normalized),
+  KEY idx_companies_name_canonical (name_canonical)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

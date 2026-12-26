@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Source dataset (see data/source/README.md)
+data/source/*.csv
+companies.csv
+
+# Deployment / local tooling
+.vercel/
+.render/
+.wrangler/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db

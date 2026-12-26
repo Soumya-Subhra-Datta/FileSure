@@ -1,0 +1,29 @@
+export class AppError extends Error {
+  constructor(
+    public readonly statusCode: number,
+    public readonly code: string,
+    message: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(message: string, details?: unknown, code = 'VALIDATION_ERROR') {
+    super(400, code, message, details);
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(message = 'Company not found.') {
+    super(404, 'NOT_FOUND', message);
+  }
+}
+
+export class DatabaseUnavailableError extends AppError {
+  constructor(message = 'The company database is temporarily unavailable.') {
+    super(503, 'DATABASE_UNAVAILABLE', message);
+  }
+}

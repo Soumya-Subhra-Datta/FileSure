@@ -1,0 +1,32 @@
+# Render Blueprint for the Filesure API.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# The frontend is deployed separately on Vercel (see vercel.json).
+# Secret values (DATABASE_URL and FRONTEND_ORIGIN) are intentionally not stored
+# here: Render prompts for variables marked `sync: false` during Blueprint
+# creation.
+services:
+  - type: web
+    name: filesure-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build -w @filesure/api
+    startCommand: npm run start -w @filesure/api
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DB_POOL_SIZE
+        value: "10"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: FRONTEND_ORIGIN
+        sync: false

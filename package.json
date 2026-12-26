@@ -1,0 +1,36 @@
+{
+  "name": "filesure-company-search",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Filesure.in company search platform: typo-tolerant search over company names, previous names and company numbers.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @filesure/api",
+    "dev:web": "npm run dev -w @filesure/web",
+    "build": "npm run build -w @filesure/api && npm run build -w @filesure/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:api": "npm run test -w @filesure/api",
+    "test:web": "npm run test -w @filesure/web",
+    "test:e2e": "npm run test:e2e -w @filesure/web --",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "db:migrate": "npm run db:migrate -w @filesure/api",
+    "import:csv": "npm run import:csv -w @filesure/api --"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.1",
+    "typescript-eslint": "^8.77.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
