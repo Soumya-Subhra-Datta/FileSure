@@ -11,7 +11,9 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm ci && npm run build -w @filesure/api
+    # NODE_ENV=production makes plain `npm ci` omit devDependencies, which
+    # removes the build tooling (tsup). Install dev dependencies explicitly.
+    buildCommand: npm ci --include=dev && npm run build -w @filesure/api
     startCommand: npm run start -w @filesure/api
     healthCheckPath: /api/health
     autoDeployTrigger: commit

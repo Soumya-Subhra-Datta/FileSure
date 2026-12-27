@@ -133,7 +133,7 @@ SELECT status, COUNT(*) FROM companies GROUP BY status ORDER BY status;
 
 | Setting | Value |
 |---|---|
-| Build command | `npm ci && npm run build -w @filesure/api` |
+| Build command | `npm ci --include=dev && npm run build -w @filesure/api` |
 | Start command | `npm run start -w @filesure/api` (runs `node dist/server.js`) |
 | Health check path | `/api/health` |
 | Plan / region | `free` / `singapore` (change to match your users if desired) |
@@ -172,7 +172,7 @@ If the Render service name is taken, Render will assign a suffix; use the actual
 ```json
 {
   "framework": "vite",
-  "installCommand": "npm ci",
+  "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build -w @filesure/web",
   "outputDirectory": "apps/web/dist"
 }
@@ -186,7 +186,7 @@ If the Render service name is taken, Render will assign a suffix; use the actual
 
 The optional tuning variables from `apps/web/.env.example` (`VITE_SEARCH_DEBOUNCE_MS`, `VITE_SEARCH_TIMEOUT_MS`, `VITE_AI_TIMEOUT_MS`) can be added if defaults need changing. Never place secrets in `VITE_*` variables.
 
-4. Deploy. Vercel runs the build from the repository root, installs workspaces with `npm ci`, builds `@filesure/web`, and publishes `apps/web/dist` (including `/brand/*` assets and bundled fonts).
+4. Deploy. Vercel runs the build from the repository root, installs workspaces with `npm ci --include=dev`, builds `@filesure/web`, and publishes `apps/web/dist` (including `/brand/*` assets and bundled fonts).
 
 ### 5.2 Get the Vercel domain
 
@@ -284,6 +284,7 @@ Prerequisites: the repository owner has created a Cerebras API key, placed it in
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| Render build fails with `tsup: not found` (or Vercel with `vite: not found`) | `NODE_ENV=production` makes plain `npm ci` omit devDependencies that the build needs | Build/install command must be `npm ci --include=dev` (already set in `render.yaml` and `vercel.json`). For an existing Render service, sync the Blueprint or update the build command in Settings, then redeploy. |
 | Render API starts then exits with `DATABASE_URL is required` | `DATABASE_URL` not set on the service | Add it in Render Environment and restart. |
 | `/api/health` returns 503 `degraded` | Bad `DATABASE_URL`, DB paused/unreachable, TLS mismatch, or database not created | Check host/port/user/database, percent-encoding, `DB_SSL=true`, and TiDB cluster status. |
 | `npm run db:migrate` fails with `DATABASE_URL is required` | Env file in the wrong place or variable not exported | Use `apps/api/.env` (or `.env.local`) or a root `.env`, or export `DATABASE_URL` in the shell. |

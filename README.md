@@ -222,7 +222,7 @@ Errors always use `{ "success": false, "error": { "code", "message", "details?" 
 Configuration is ready for the target topology:
 
 - **Database:** TiDB Cloud (MySQL-compatible, TLS). Migrations and the CSV import are run manually from a trusted operator machine; they are never committed with credentials or run automatically on deploy.
-- **API:** Render Blueprint [`render.yaml`](render.yaml) — build `npm ci && npm run build -w @filesure/api`, start `npm run start -w @filesure/api`, health check `/api/health`.
+- **API:** Render Blueprint [`render.yaml`](render.yaml) — build `npm ci --include=dev && npm run build -w @filesure/api`, start `npm run start -w @filesure/api`, health check `/api/health`.
 - **Web:** Vercel [`vercel.json`](vercel.json) — root build of `@filesure/web`, output `apps/web/dist`, with `VITE_API_BASE_URL` pointing at the Render service. Set the Vercel origin(s) in Render's `FRONTEND_ORIGIN`.
 - **AI:** disabled by default in `render.yaml`; enable only with the key set in Render and after explicit approval for the live smoke test.
 
