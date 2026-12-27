@@ -244,7 +244,7 @@ The official Filesure PNG brand assets were downloaded from `https://filesure.in
 - **Headers / CORS / limits:** Helmet, explicit origin allowlist, 8 KB JSON limit, 200-char query limit, 50-row page limit, IP rate limits, `x-powered-by` disabled.
 - **Prompt safety:** query is sent as JSON data with instructions to ignore embedded instructions; output is schema-validated and sanitized; no records or secrets are sent.
 - **Logging:** server logs request errors at a high level without API keys. No analytics or tracking scripts are included.
-- **Health:** `/api/health` checks the database; Render uses it as the health check path.
+- **Health:** `/api/live` is a DB-independent liveness probe used by Render as the deploy health check path, so a database outage or bad `DATABASE_URL` cannot trap deploys in a 15-minute timeout loop. `/api/health` checks database connectivity and reports `degraded`/`down` (503) without blocking startup.
 - **Rate-limit scope:** default in-memory store is per instance. Horizontal scaling would need a shared store (for example Redis) or platform-level limits; for this single-instance deployment it is sufficient.
 
 Deployment topology, environment variables and runbooks are in [`deployment.md`](deployment.md). Test strategy is in [`testing.md`](testing.md).

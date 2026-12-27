@@ -17,7 +17,7 @@ The optional **“Improve my search with AI”** assistant uses Cerebras server-
 - **Responsive, accessible editorial design:** official Filesure brand mark and palette, Manrope + Fraunces variable fonts, warm-amber AI surface kept visually distinct from white result cards, semantic landmarks, live regions, keyboard support, focus management and reduced-motion handling.
 - **Audited, idempotent ingestion:** strict CSV validation, normalized columns, raw source rows preserved for audit, transactional dry-run/apply importer with an `import_runs` log.
 - **Optional AI search assistant:** official `@cerebras/cerebras_cloud_sdk`, controlled prompt, minimal data sent, strict JSON-schema output, Zod + sanitizer validation, rate limiting, timeouts, token caps and graceful failure handling. Core search works unchanged when AI is disabled, unconfigured or failing.
-- **Security and ops:** Helmet, configurable CORS allowlist, 8 KB JSON limit, IP rate limits, TLS database connections, Zod-validated environment, `/api/health` probe, Render Blueprint, Vercel config and GitHub Actions CI.
+- **Security and ops:** Helmet, configurable CORS allowlist, 8 KB JSON limit, IP rate limits, TLS database connections, Zod-validated environment, `/api/live` liveness and `/api/health` database-readiness probes, Render Blueprint, Vercel config and GitHub Actions CI.
 
 ---
 
@@ -44,7 +44,7 @@ apps/
                         003_create_import_runs.sql
     scripts/            import-csv.ts
     src/                app, server, config, db, middleware, modules, routes, services
-    tests/              Vitest + Supertest suites (269 tests)
+    tests/              Vitest + Supertest suites (270 tests)
   web/                  React/Vite frontend, RTL tests, Playwright E2E
     e2e/                search.spec.ts, ai-assist.spec.ts (19 tests, mocked API)
     public/brand/       Official Filesure mark and wordmark PNGs
@@ -167,7 +167,7 @@ Run from the repository root:
 | `npm run import:csv -- [--file <path>] [--dry-run\|--apply]` | Validate and import the CSV. `--dry-run` is the default. |
 | `npm run lint` | ESLint in both workspaces with zero warnings allowed. |
 | `npm run typecheck` | TypeScript checks for API and web. |
-| `npm run test` / `test:api` / `test:web` | Vitest suites (269 API + 105 web tests). |
+| `npm run test` / `test:api` / `test:web` | Vitest suites (270 API + 105 web tests). |
 | `npm run test:e2e` | Build web and run the 19 Playwright Chromium tests. |
 | `npm run build` | Build API (`tsup`) and web (`vite build`). |
 | `npm run check` | `lint` → `typecheck` → `test` → `build`. |
@@ -180,7 +180,8 @@ Full request/response contracts, match types and error codes: [`docs/api.md`](do
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/health` | Liveness + database readiness (`200` up / `503` degraded). |
+| `GET` | `/api/live` | Process liveness (`200` while the API is accepting requests; no database call; used by Render's deploy health check). |
+| `GET` | `/api/health` | Database readiness (`200` up / `503` degraded). |
 | `GET` | `/api/ai/status` | `{ data: { enabled, provider } }` — never exposes credentials. |
 | `POST` | `/api/ai/search-assist` | Optional refinement suggestions for an explicit user click; no company records. |
 | `GET` | `/api/companies/search` | Ranked, paginated search across name, previous name and number. |
@@ -207,7 +208,7 @@ Errors always use `{ "success": false, "error": { "code", "message", "details?" 
 
 | Suite | Location | Tests | Notes |
 |---|---|---:|---|
-| API unit/integration | `apps/api/tests` (Vitest + Supertest) | 269 | Config, CSV parsing/validation, importer idempotency, ranking, service, routes, security/CORS/limits, Cerebras wrapper with mocks. No DB or network. |
+| API unit/integration | `apps/api/tests` (Vitest + Supertest) | 270 | Config, CSV parsing/validation, importer idempotency, ranking, service, routes, security/CORS/limits, liveness/readiness probes, Cerebras wrapper with mocks. No DB or network. |
 | Web unit/components | `apps/web/src` (Vitest + RTL, 8 files) | 105 | Pure helpers, API client, full App and AI flows, validation, dialogs, focus, error handling. Synthetic fixtures only. |
 | End-to-end | `apps/web/e2e` (Playwright, 2 specs) | 19 | Real Chromium against the built app with `page.route('**/api/**')` synthetic mocks; covers desktop and mobile, search, filters, URL state, AI flows and failures. |
 
@@ -222,7 +223,7 @@ Errors always use `{ "success": false, "error": { "code", "message", "details?" 
 Configuration is ready for the target topology:
 
 - **Database:** TiDB Cloud (MySQL-compatible, TLS). Migrations and the CSV import are run manually from a trusted operator machine; they are never committed with credentials or run automatically on deploy.
-- **API:** Render Blueprint [`render.yaml`](render.yaml) — build `npm ci --include=dev && npm run build -w @filesure/api`, start `npm run start -w @filesure/api`, health check `/api/health`.
+- **API:** Render Blueprint [`render.yaml`](render.yaml) — build `npm ci --include=dev && npm run build -w @filesure/api`, start `npm run start -w @filesure/api`, health check `/api/live` (DB-independent liveness; `/api/health` reports database readiness).
 - **Web:** Vercel [`vercel.json`](vercel.json) — root build of `@filesure/web`, output `apps/web/dist`, with `VITE_API_BASE_URL` pointing at the Render service. Set the Vercel origin(s) in Render's `FRONTEND_ORIGIN`.
 - **AI:** disabled by default in `render.yaml`; enable only with the key set in Render and after explicit approval for the live smoke test.
 
@@ -254,7 +255,7 @@ See [`PROJECT_PLAN.md`](PROJECT_PLAN.md) for scope, decisions, requirement trace
 
 - [x] Dataset audit, monorepo scaffold, API, database schema and idempotent importer
 - [x] Search UI, accessibility/responsive states, optional AI assistant
-- [x] Automated verification: 269 API tests, 105 web tests, 19 Playwright E2E tests, lint, typecheck, builds
+- [x] Automated verification: 270 API tests, 105 web tests, 19 Playwright E2E tests, lint, typecheck, builds
 - [x] CI, Render/Vercel configs, deployment/testing/API/architecture docs
 - [x] Pushed to the [public GitHub repository](https://github.com/Soumya-Subhra-Datta/FileSure) (`main`, 2 commits)
 - [ ] Provision TiDB Cloud, Render and Vercel; run production migrations/import and update the live URLs here

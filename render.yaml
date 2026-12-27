@@ -15,7 +15,10 @@ services:
     # removes the build tooling (tsup). Install dev dependencies explicitly.
     buildCommand: npm ci --include=dev && npm run build -w @filesure/api
     startCommand: npm run start -w @filesure/api
-    healthCheckPath: /api/health
+    # Deploy gate uses the DB-independent liveness probe so a database outage
+    # or bad DATABASE_URL cannot trap the service in a failed deploy loop.
+    # Database readiness remains at /api/health (503 when the DB is unreachable).
+    healthCheckPath: /api/live
     autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION

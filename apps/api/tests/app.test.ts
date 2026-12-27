@@ -47,6 +47,17 @@ describe('health and security middleware', () => {
     expect(res.body).toMatchObject({ status: 'degraded', database: 'down' });
   });
 
+  it('reports liveness without touching the database even when it is down', async () => {
+    const repo = new InMemoryCompanyRepository();
+    repo.failPing = true;
+    const { app } = makeApp({ repo });
+    const res = await request(app).get('/api/live');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'ok' });
+    expect(Number.isNaN(Date.parse(res.body.timestamp))).toBe(false);
+    expect(repo.pingCalls).toBe(0);
+  });
+
   it('sets security headers and hides x-powered-by', async () => {
     const { app } = makeApp();
     const res = await request(app).get('/api/health');
@@ -337,5 +348,6 @@ describe('routing, parsing and rate limits', () => {
     expect(limited.status).toBe(429);
     expect(limited.body).toMatchObject({ success: false, error: { code: 'RATE_LIMITED' } });
     expect((await request(app).get('/api/health')).status).toBe(200);
+    expect((await request(app).get('/api/live')).status).toBe(200);
   });
 });

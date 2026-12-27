@@ -12,6 +12,7 @@ import {
 import type { CompanyService } from './modules/companies/companies.service.js';
 import { createAiRouter } from './routes/ai.routes.js';
 import { createCompaniesRouter } from './routes/companies.routes.js';
+import { createHealthRouter } from './routes/health.routes.js';
 import type { SearchAssistant } from './services/cerebras.service.js';
 
 export interface RateLimitSettings {
@@ -72,14 +73,9 @@ export function createApp(options: CreateAppOptions): Express {
   );
   app.use(express.json({ limit: '8kb', strict: true }));
 
-  app.get('/api/health', async (_req, res) => {
-    try {
-      await companyService.ping();
-      res.json({ status: 'ok', database: 'up', timestamp: new Date().toISOString() });
-    } catch {
-      res.status(503).json({ status: 'degraded', database: 'down', timestamp: new Date().toISOString() });
-    }
-  });
+  // Liveness and database readiness probes are mounted before rate limiting so
+  // platform health checks are never throttled.
+  app.use('/api', createHealthRouter(companyService));
 
   if (rateLimitsEnabled) {
     app.use('/api/ai/search-assist', createAiRateLimiter(options.rateLimits?.ai));

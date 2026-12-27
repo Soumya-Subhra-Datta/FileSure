@@ -10,7 +10,7 @@ Run from the repository root (Node ≥ 20.19):
 |---|---|
 | `npm run lint` | ESLint across both workspaces, zero warnings allowed. |
 | `npm run typecheck` | `tsc --noEmit` for API and web (web includes `e2e`). |
-| `npm run test` | API Vitest (269 tests, 9 files) + web Vitest (105 tests, 8 files). |
+| `npm run test` | API Vitest (270 tests, 9 files) + web Vitest (105 tests, 8 files). |
 | `npm run test:api` / `npm run test:web` | One workspace's Vitest suite. |
 | `npm run build` | API `tsup` bundle (`dist/server.js`, `dist/migrate.js`, `dist/import-csv.js`) + web `tsc --noEmit && vite build`. |
 | `npm run check` | `lint` → `typecheck` → `test` → `build` (the same gate as CI, without Playwright). |
@@ -39,7 +39,7 @@ CI (`ubuntu-latest`) is not affected.
 
 ---
 
-## 2. API suite — 269 tests / 9 files
+## 2. API suite — 270 tests / 9 files
 
 Location: `apps/api/tests`. Runner: Vitest with Supertest against `createApp(...)` using an in-memory fake `CompanyService` or fake repository and a fake `SearchAssistant`; rate limits are disabled or customised through `createApp({ rateLimits })`.
 
@@ -51,7 +51,7 @@ Location: `apps/api/tests`. Runner: Vitest with Supertest against `createApp(...
 | `import.service.test.ts` | 11 | Dry-run without a DB and database-backed dry-run rollback with zero writes, apply inserts companies and aliases, idempotent second apply reports everything unchanged, updates, alias add/replace/remove, failed-row abort, `import_runs` audit row, transaction rollback on error. Uses an in-memory fake `mysql2` pool. |
 | `rank.test.ts` | 24 | Stage ordering: exact/partial company number, exact current vs previous name, canonical suffix forms, partial/prefix token matching, fuzzy typo matches, fuzzy guards rejecting weak matches, current fuzzy outranking previous fuzzy, dedupe per company, deterministic ties. |
 | `companies.service.test.ts` | 18 | Query validation (empty, short, >200, control characters), legal-suffix-only hint, state/status filter validation and cache, ranking before pagination, page/limit slicing, out-of-range pages, details lookup and not-found, `tookMs`. |
-| `app.test.ts` | 39 | Health up/down, Helmet/CORS allow/deny and no-Origin requests, 8 KB body limit, invalid JSON, not-found and error envelopes, rate limit headers/429s, AI status shape, route validation. |
+| `app.test.ts` | 40 | Liveness up with DB down, health up/down, Helmet/CORS allow/deny and no-Origin requests, 8 KB body limit, invalid JSON, not-found and error envelopes, rate limit headers/429s, AI status shape, route validation. |
 | `ai.routes.test.ts` | 31 | `POST /api/ai/search-assist` body validation, query-length/character rules, disabled assistant, success shape, provider errors mapped to safe codes, rate limiting, no records in responses. |
 | `cerebras.service.test.ts` | 46 | SDK wrapper with a mock client: model/messages/parameters never include DB or secrets, exact system prompt, JSON schema and `max_completion_tokens`/`max_retries` settings, `sanitizeSuggestions` (CIN-like numbers, digit runs, URLs/markup, control/bidi chars, duplicates, original query, length limits, max 5), error mapping for 401/403/429/5xx/timeouts/network/empty/invalid JSON. |
 

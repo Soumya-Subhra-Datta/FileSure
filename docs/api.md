@@ -25,9 +25,24 @@ All responses are JSON. Company records come from TiDB Cloud (MySQL-compatible) 
 
 ---
 
+## `GET /api/live`
+
+Liveness probe used by Render as the deploy health check. It does not touch the database, so a database outage or a bad `DATABASE_URL` cannot block the service from starting.
+
+- **200 OK**
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2026-01-01T00:00:00.000Z"
+}
+```
+
+---
+
 ## `GET /api/health`
 
-Liveness and database readiness probe used by Render.
+Database readiness probe. Returns 503 when the database is unreachable; search endpoints return `503 DATABASE_UNAVAILABLE` in the same situation.
 
 - **200 OK** when `SELECT 1` succeeds:
 
@@ -340,7 +355,7 @@ Errors: `400 INVALID_COMPANY_ID` (not a positive integer in safe range), `404 NO
 
 - `TRUST_PROXY_HOPS` controls Express `trust proxy` so client IPs are read correctly behind Render's proxy (default `1` when `NODE_ENV=production`, else `0`).
 - Counters use the default in-memory store and are per API instance; they reset on restart. They are deliberately configurable/disableable in tests via `createApp({ rateLimits })`.
-- `/api/health` and `/api/ai/status` are not rate-limited by these limiters.
+- `/api/live`, `/api/health` and `/api/ai/status` are not rate-limited by these limiters.
 
 ## CORS
 

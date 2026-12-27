@@ -135,7 +135,7 @@ SELECT status, COUNT(*) FROM companies GROUP BY status ORDER BY status;
 |---|---|
 | Build command | `npm ci --include=dev && npm run build -w @filesure/api` |
 | Start command | `npm run start -w @filesure/api` (runs `node dist/server.js`) |
-| Health check path | `/api/health` |
+| Health check path | `/api/live` (DB-independent liveness; `/api/health` remains the database readiness probe) |
 | Plan / region | `free` / `singapore` (change to match your users if desired) |
 | Auto-deploy | On commit to the connected branch |
 
@@ -152,9 +152,13 @@ The Blueprint also sets `NODE_ENV=production`, `DB_SSL=true`, `DB_POOL_SIZE=10`,
 4. Wait for the deploy to finish and verify:
 
 ```bash
+curl -sS https://<your-render-service>.onrender.com/api/live
+# {"status":"ok","timestamp":"..."}
 curl -sS https://<your-render-service>.onrender.com/api/health
 # {"status":"ok","database":"up","timestamp":"..."}
 ```
+
+Render gates deploys on `/api/live`, so the service can start and be inspected even if the database is temporarily unreachable. If `/api/live` returns 200 but `/api/health` returns 503 `degraded`, check `DATABASE_URL`, `DB_SSL=true`, and TiDB networking — search endpoints will return `503 DATABASE_UNAVAILABLE` until connectivity is restored.
 
 If the Render service name is taken, Render will assign a suffix; use the actual URL shown in the dashboard. If you prefer a manual Web Service instead of the Blueprint, configure the same build/start/health-check commands and environment variables.
 
@@ -215,7 +219,8 @@ Save the Render environment change (the service restarts). Wildcard `*` is suppo
 Replace `<api>` and `<web>` with the deployed origins.
 
 ```bash
-# 1. API health and database connectivity
+# 1. API liveness and database connectivity
+curl -sS https://<api>/api/live
 curl -sS https://<api>/api/health
 
 # 2. Filter facets and dataset counts (expect totalCompanies 600, 10 states, 4 statuses)
@@ -286,7 +291,8 @@ Prerequisites: the repository owner has created a Cerebras API key, placed it in
 |---|---|---|
 | Render build fails with `tsup: not found` (or Vercel with `vite: not found`) | `NODE_ENV=production` makes plain `npm ci` omit devDependencies that the build needs | Build/install command must be `npm ci --include=dev` (already set in `render.yaml` and `vercel.json`). For an existing Render service, sync the Blueprint or update the build command in Settings, then redeploy. |
 | Render API starts then exits with `DATABASE_URL is required` | `DATABASE_URL` not set on the service | Add it in Render Environment and restart. |
-| `/api/health` returns 503 `degraded` | Bad `DATABASE_URL`, DB paused/unreachable, TLS mismatch, or database not created | Check host/port/user/database, percent-encoding, `DB_SSL=true`, and TiDB cluster status. |
+| Render deploy times out waiting for health check | Old Blueprint still checks `/api/health`, which returns 503 if the database is unreachable | `/api/live` is now the DB-independent Render health check. Sync the Blueprint (`render.yaml` → `healthCheckPath: /api/live`) and redeploy. |
+| `/api/live` returns 200 but `/api/health` returns 503 `degraded` | Bad `DATABASE_URL`, DB paused/unreachable, TLS mismatch, or database not created | Deploy no longer blocks, but search needs a working DB. Check host/port/user/database, percent-encoding, `DB_SSL=true`, TiDB firewall, and cluster status. |
 | `npm run db:migrate` fails with `DATABASE_URL is required` | Env file in the wrong place or variable not exported | Use `apps/api/.env` (or `.env.local`) or a root `.env`, or export `DATABASE_URL` in the shell. |
 | Browser requests blocked, API log shows 403 `CORS_ORIGIN_DENIED` | Vercel origin missing from `FRONTEND_ORIGIN` | Add the exact origin (scheme + host, no trailing slash) in Render and restart. |
 | Frontend still calls `localhost:4000` in production | `VITE_API_BASE_URL` missing at build time | Set it for the Vercel Production environment and redeploy (Vite inlines env at build). |
