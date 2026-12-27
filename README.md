@@ -6,6 +6,8 @@ The optional **“Improve my search with AI”** assistant uses Cerebras server-
 
 > **Core principle:** the database is the sole authority for company information. AI suggestions are unverified search ideas, must be applied by the user, and must pass through the normal search API before any records appear.
 
+**Live:** [Web app](https://filesure-five.vercel.app) · [API](https://filesure-api.onrender.com) · [API health](https://filesure-api.onrender.com/api/health) — core search is live with 600 companies; the optional AI assistant is disabled by default.
+
 ---
 
 ## Highlights
@@ -96,7 +98,7 @@ npm run import:csv -- --file data/source/companies.csv --dry-run
 npm run import:csv -- --file data/source/companies.csv --apply
 ```
 
-For the supplied dataset, validation covers 600 rows with 0 issues; against an empty database the dry run is expected to plan 600 company inserts and 90 previous-name aliases, apply inserts them, and running apply again reports 600 unchanged rows. Without `DATABASE_URL`, the dry run still validates the CSV (`dbCompared: false`). Details and verification SQL are in [`docs/deployment.md`](docs/deployment.md#3-run-migrations-and-import-operator-machine).
+For the supplied dataset, validation covers 600 rows with 0 issues; against the live empty TiDB database the dry run planned 600 company inserts and 90 previous-name aliases, the first apply inserted them, and a second apply reported 600 unchanged rows / 90 unchanged aliases. Without `DATABASE_URL`, the dry run still validates the CSV (`dbCompared: false`). Details and verification SQL are in [`docs/deployment.md`](docs/deployment.md#3-run-migrations-and-import-operator-machine).
 
 ### 4. Run in development
 
@@ -224,12 +226,23 @@ Configuration is ready for the target topology:
 
 - **Database:** TiDB Cloud (MySQL-compatible, TLS). Migrations and the CSV import are run manually from a trusted operator machine; they are never committed with credentials or run automatically on deploy.
 - **API:** Render Blueprint [`render.yaml`](render.yaml) — build `npm ci --include=dev && npm run build -w @filesure/api`, start `npm run start -w @filesure/api`, health check `/api/live` (DB-independent liveness; `/api/health` reports database readiness).
-- **Web:** Vercel [`vercel.json`](vercel.json) — root build of `@filesure/web`, output `apps/web/dist`, with `VITE_API_BASE_URL` pointing at the Render service. Set the Vercel origin(s) in Render's `FRONTEND_ORIGIN`.
+- **Web:** Vercel [`vercel.json`](vercel.json) — root build of `@filesure/web`, output `apps/web/dist`, with `VITE_API_BASE_URL=https://filesure-api.onrender.com`. Render's `FRONTEND_ORIGIN` allows `https://filesure-five.vercel.app`.
 - **AI:** disabled by default in `render.yaml`; enable only with the key set in Render and after explicit approval for the live smoke test.
 
 Step-by-step instructions, verification commands, enablement/rollback and troubleshooting: [`docs/deployment.md`](docs/deployment.md).
 
-**Deployment status:** TiDB Cloud, Render, Vercel and Cerebras have not been provisioned from this workspace yet, so no live URLs are recorded here. Once deployed, this section will list the web URL, API URL and health-check result.
+**Deployment status (2026-12-27):**
+
+| Piece | Live URL / status |
+|---|---|
+| Web app (Vercel) | https://filesure-five.vercel.app |
+| API (Render, Singapore) | https://filesure-api.onrender.com |
+| API liveness | https://filesure-api.onrender.com/api/live → `200 {"status":"ok"}` |
+| API database readiness | https://filesure-api.onrender.com/api/health → `200 {"status":"ok","database":"up"}` |
+| Database (TiDB Cloud Starter, AWS Singapore) | `filesure` migrated; 600 companies and 90 aliases imported; idempotent re-apply reported 600 unchanged / 90 aliases unchanged |
+| Filters check | `/api/companies/filters` → 600 companies, 10 states, 4 statuses |
+| AI assistant | Disabled (`/api/ai/status` → `{"data":{"enabled":false,"provider":null}}`); live smoke pending key + explicit approval |
+| Browser smoke | Headless Chromium search for “Chandika Textiles Private Limited” returned ranked exact-name matches with no console or network errors |
 
 ---
 
@@ -257,8 +270,8 @@ See [`PROJECT_PLAN.md`](PROJECT_PLAN.md) for scope, decisions, requirement trace
 - [x] Search UI, accessibility/responsive states, optional AI assistant
 - [x] Automated verification: 274 API tests, 105 web tests, 19 Playwright E2E tests, lint, typecheck, builds
 - [x] CI, Render/Vercel configs, deployment/testing/API/architecture docs
-- [x] Pushed to the [public GitHub repository](https://github.com/Soumya-Subhra-Datta/FileSure) (`main`, 2 commits)
-- [ ] Provision TiDB Cloud, Render and Vercel; run production migrations/import and update the live URLs here
+- [x] Pushed to the [public GitHub repository](https://github.com/Soumya-Subhra-Datta/FileSure) (`main`)
+- [x] Provisioned TiDB Cloud, Render and Vercel; ran production migrations/import and verified live search end to end
 - [ ] Enable Cerebras with the owner-configured key and run the approved live smoke test
 - [ ] Add user-exported AI chat transcripts to `ai-chats/`
 

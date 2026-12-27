@@ -14,6 +14,8 @@ Target topology:
 >
 > **Approval gates:** ask the repository owner before writing to the production database (`db:migrate`, `import:csv --apply`) and before enabling or running any live Cerebras smoke test.
 
+> **Current live deployment (2026-12-27):** web https://filesure-five.vercel.app · API https://filesure-api.onrender.com · TiDB Cloud Starter (AWS Singapore, database `filesure`) with 3 migrations applied and 600 companies + 90 aliases imported. The walkthrough below remains the reproducible runbook for fresh deployments.
+
 ---
 
 ## 1. Prerequisites

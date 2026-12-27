@@ -1,6 +1,6 @@
 # Project plan — Filesure Company Search
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 ## 1. Objective
 
@@ -17,14 +17,14 @@ Build and ship a production-quality company-search platform for the supplied Fil
 |---|---|---|
 | 1. Dataset audit | ✅ Complete | [`docs/data-audit.md`](docs/data-audit.md); checksum and counts verified on the supplied CSV. |
 | 2. Monorepo scaffold & tooling | ✅ Complete | npm workspaces, TypeScript, ESLint, Git ignore rules, env examples, lockfile. |
-| 3. Database schema & importer | ✅ Complete (code/tests) | Migrations `001`–`003`; importer CLI with dry-run/apply, transaction and audit log; 49 tests across `csv.test.ts` and `import.service.test.ts`. Local dry-run against the real CSV validated 600 rows with 0 issues; a database-backed dry-run is expected to plan 600 inserts and 90 aliases. Remote TiDB migration/import pending credentials. |
+| 3. Database schema & importer | ✅ Complete (live) | Migrations `001`–`003`; importer CLI with dry-run/apply, transaction and audit log; 49 tests across `csv.test.ts` and `import.service.test.ts`. Remote TiDB migration applied 3 migrations; dry-run planned 600 inserts and 90 aliases; first apply inserted 600 companies + 90 aliases; second apply reported 600 unchanged / 90 aliases unchanged (SHA-256 `fad7d590…a572e09`). |
 | 4. Core API | ✅ Complete | Express app, search service, ranking, filters, details, `/api/live` liveness and `/api/health` readiness with safe error diagnostics, security/CORS/rate limits, structured errors; 274 API tests total. |
 | 5. Core web workspace | ✅ Complete | React/Vite/Tailwind UI with search, filters, pagination, URL sync, details dialog, validation, loading/no-results/error states, responsive design. |
 | 6. Optional Cerebras assistant | ✅ Complete (code/tests) | Server-side SDK wrapper, `POST /api/ai/search-assist`, `GET /api/ai/status`, guarded UI flow, strict notice; mocked tests cover success and every failure type. Live smoke pending key + approval. |
 | 7. Browser E2E | ✅ Complete | 19 Playwright Chromium tests passing against synthetic mocked API. |
 | 8. Docs, CI, hosting configs | ✅ Complete | README, architecture, API, deployment, testing docs; `render.yaml`, `vercel.json`, `.github/workflows/ci.yml`. |
-| 9. Git history | ✅ Pushed to GitHub | `feat: build Filesure company search platform` (`10fb700`), followed by `feat(ai): integrate Cerebras search assistant` (`23f20e9`); pushed to `main` at https://github.com/Soumya-Subhra-Datta/FileSure. |
-| 10. Cloud deployment | ⏳ Pending owner inputs | Repository is pushed; needs TiDB Cloud, Render and Vercel access. See [`docs/deployment.md`](docs/deployment.md). |
+| 9. Git history | ✅ Pushed to GitHub | Base platform (`10fb700`), Cerebras assistant (`23f20e9`) and deployment fixes through `81ffea9`; pushed to `main` at https://github.com/Soumya-Subhra-Datta/FileSure. |
+| 10. Cloud deployment | ✅ Complete | Web https://filesure-five.vercel.app · API https://filesure-api.onrender.com · TiDB Cloud Starter (AWS Singapore) migrated and imported. `/api/live` and `/api/health` return 200, filters show 600 companies, CORS allows the Vercel origin, and a live browser search for “Chandika Textiles Private Limited” returned ranked matches with no console errors. See [`docs/deployment.md`](docs/deployment.md). |
 | 11. Live Cerebras smoke | ⏳ Pending key + explicit approval | Procedure in [`docs/testing.md`](docs/testing.md#6-manual-and-live-checks). |
 | 12. AI chat transcripts | ⏳ Pending user exports | Policy and placeholders in [`ai-chats/README.md`](ai-chats/README.md). |
 
@@ -65,7 +65,7 @@ Build and ship a production-quality company-search platform for the supplied Fil
 - [x] CI workflow (GitHub Actions) runs lint, typecheck, tests, build and Playwright E2E with no secrets.
 - [x] Render Blueprint + Vercel config + deployment runbook.
 - [x] Public GitHub repository push: https://github.com/Soumya-Subhra-Datta/FileSure (`main`).
-- [ ] Live deployment on Render + Vercel (pending owner inputs).
+- [x] Live deployment on Render + Vercel with TiDB migrations/import and end-to-end verification (https://filesure-five.vercel.app · https://filesure-api.onrender.com).
 - [ ] User-exported AI chat transcripts added under `ai-chats/`.
 
 ## 4. Key architecture decisions
@@ -94,7 +94,7 @@ Build and ship a production-quality company-search platform for the supplied Fil
 | Search by current name, previous name, company number, typo-tolerant | `apps/api/src/modules/companies/{normalize,rank,companies.service}.ts` | `rank.test.ts` (24), `normalize.test.ts` (24), `companies.service.test.ts` (18), API service search flows |
 | State/status filters, ranked before pagination | `companies.repository.ts`, `companies.service.ts`, `FilterBar.tsx`, `Pagination.tsx` | `companies.service.test.ts`, `App.test.tsx`, `search.spec.ts` |
 | CSV audit and docs | `docs/data-audit.md` | Read-only audit; no-database CLI dry-run on the real CSV (600 valid rows, 90 aliases expected, 0 issues) |
-| Migrations and idempotent dry-run/apply importer | `apps/api/migrations/*.sql`, `src/db/migrate.ts`, `src/modules/companies/{csv,import.service}.ts`, `scripts/import-csv.ts` | `csv.test.ts` (38), `import.service.test.ts` (11); local dry-run verified; remote apply pending |
+| Migrations and idempotent dry-run/apply importer | `apps/api/migrations/*.sql`, `src/db/migrate.ts`, `src/modules/companies/{csv,import.service}.ts`, `scripts/import-csv.ts` | `csv.test.ts` (38), `import.service.test.ts` (11); live TiDB dry-run, apply (600 companies + 90 aliases) and idempotent second apply verified |
 | Responsive/accessible UI; loading/empty/error/timeout/long-input states | `apps/web/src/App.tsx`, `components/*`, `hooks/*`, `index.css`, `tailwind.config.ts` | `App.test.tsx` (28), `App.ai.test.tsx` (16), E2E `search.spec.ts` (11, incl. mobile) |
 | Vitest/RTL/Supertest/Playwright, lint/typecheck/build | Workspace configs, `tests/`, `src/**/*.test.ts(x)`, `e2e/*`, scripts | `npm run check` and `npm run test:e2e` all green (recorded below) |
 | Cerebras via official SDK, env + endpoint | `src/services/cerebras.service.ts`, `src/routes/ai.routes.ts`, `src/config/env.ts` | `cerebras.service.test.ts` (46), `ai.routes.test.ts` (31), `config.test.ts` |
@@ -103,7 +103,7 @@ Build and ship a production-quality company-search platform for the supplied Fil
 | Secondary AI action near search/no-result; compact loading; distinct panel; exact notice | `SearchForm.tsx`, `NoResultsState.tsx`, `AiAssistButton.tsx`, `AiAssistPanel.tsx`, dedupe logic in `App.tsx` | `App.ai.test.tsx`, `ai-assist.spec.ts` |
 | No per-keystroke AI; timeouts; limits; rate limiting; graceful failures; works without AI | `useAiAssist.ts`, `rateLimits.ts`, `cerebras.service.ts`, `AiAssistPanel.tsx`, disabled states | `App.ai.test.tsx`, `ai-assist.spec.ts`, `ai.routes.test.ts`, `cerebras.service.test.ts` |
 | Tests mock Cerebras; live smoke only after approval | Fake `CerebrasClientLike`; E2E `page.route`; manual live checklist | Test files; [`testing.md`](docs/testing.md#6-manual-and-live-checks) |
-| Update env examples, `.gitignore`, README, docs, plan; separate AI commit | `.env.example` files, `.gitignore`, `README.md`, `docs/*`, this file, Git history | `git log` (2 commits, pushed to GitHub); docs review |
+| Update env examples, `.gitignore`, README, docs, plan; separate AI commit | `.env.example` files, `.gitignore`, `README.md`, `docs/*`, this file, Git history | `git log` (feature commits plus deployment fixes, pushed to GitHub); docs review |
 | Never ask for secrets in chat; approval before destructive/production-credential actions | No secrets committed or requested; docs direct secrets to local `.env`/Render dashboard; approval gates documented | This file, README, [`deployment.md`](docs/deployment.md) |
 | AI chat transcripts exported by user, never fabricated | `ai-chats/README.md` explicitly reserves folder; placeholders only | Folder contents |
 
@@ -120,24 +120,37 @@ Run locally on 2026-12-26 (Windows, Node v22.22.2, npm 10.9.7):
 | `npm run test:e2e` | Pass — 19/19 Chromium tests |
 | `npm run import:csv -- --file data/source/companies.csv --dry-run` | Pass (no DB configured) — 600 valid rows, `wouldImportRows: 600`, 0 failed/skipped, `dbCompared: false`, SHA-256 `fad7d590…a572e09`; 90 aliases expected once run with a database |
 
+Live deployment verification (2026-12-27):
+
+| Check | Result |
+|---|---|
+| Remote TiDB migrations | `Migrations complete. Applied: 3, already applied: 0.` |
+| Remote dry-run | `validRows: 600`, `wouldImportRows: 600`, aliases inserted 90, 0 issues, `dbCompared: true`, SHA-256 `fad7d590…a572e09` |
+| First `--apply` | `insertedRows: 600`, aliases inserted 90, 0 failed |
+| Second `--apply` | `unchangedRows: 600`, aliases unchanged 90, `insertedRows: 0`, `updatedRows: 0` |
+| Render `/api/live` / `/api/health` | `200 {"status":"ok"}` / `200 {"status":"ok","database":"up"}` |
+| Render `/api/companies/filters` | `200`, `totalCompanies: 600`, 10 states, 4 statuses |
+| Render `/api/ai/status` | `200 {"data":{"enabled":false,"provider":null}}` |
+| Search API checks | Exact current name “Chandika Textiles Private Limited” → 5 matches; previous name “Everline Foods Pvt Ltd” → Quillon Agro India Private Limited; company number `U63241UP2023PTC100000` → exact match; typo “Chandika Textls” → fuzzy matches |
+| CORS | `OPTIONS` and `GET` from `https://filesure-five.vercel.app` allowed (`204` / `200` with `access-control-allow-origin`) |
+| Live browser smoke | Headless Chromium on https://filesure-five.vercel.app: filters populated (600 companies), search returned ranked exact-name results and company number with no console errors or failed requests |
+
 Not yet executed (require owner credentials/approval):
 
-- Remote TiDB migration, dry-run/apply import and idempotent second apply.
-- Render and Vercel deployments plus post-deployment HTTP/browser checks.
 - Live Cerebras call and smoke test.
 
-Completed owner step: the repository was pushed to https://github.com/Soumya-Subhra-Datta/FileSure (`main` at `23f20e9`).
+Repository pushed to https://github.com/Soumya-Subhra-Datta/FileSure (`main`, latest deployment config commit `81ffea9`).
 
 ## 7. Remaining tasks and ownership
 
-| Task | Owner | Inputs needed | Notes |
+| Task | Status | Owner | Notes |
 |---|---|---|---|
-| Provision TiDB Cloud and run migrations/import | Owner + agent | `DATABASE_URL` configured locally / in Render; approval before remote writes | Run dry-run first; confirm 600 companies / 90 aliases and second apply unchanged. |
-| Deploy API to Render | Owner + agent | Render account/repo access; `DATABASE_URL`, `FRONTEND_ORIGIN`; optional `CEREBRAS_API_KEY` | Blueprint `render.yaml`; deploy gate uses `/api/live`; verify `/api/health` for database readiness. |
-| Deploy web to Vercel | Owner + agent | Vercel account; `VITE_API_BASE_URL`; resulting domain added to Render `FRONTEND_ORIGIN` | `vercel.json`; redeploy after env changes. |
-| Live Cerebras smoke test | Owner + agent | Key configured in Render only + explicit approval | Follow [`testing.md`](docs/testing.md#6-manual-and-live-checks); bounded single-call checks. |
-| Export AI chat transcripts | Owner | Real unedited exports from the conversation tool | Add to `ai-chats/` with share links; review for secrets before publishing. |
-| Update README with live URLs and status | Agent | Deployed URLs | Replace the deployment-status note after go-live. |
+| Provision TiDB Cloud and run migrations/import | ✅ Done | Owner + agent | 3 migrations applied; 600 companies + 90 aliases imported; idempotent second apply unchanged. |
+| Deploy API to Render | ✅ Done | Owner + agent | https://filesure-api.onrender.com live; `/api/live` and `/api/health` return 200; `FRONTEND_ORIGIN` set to the Vercel origin in `render.yaml`. |
+| Deploy web to Vercel | ✅ Done | Owner + agent | https://filesure-five.vercel.app live with `VITE_API_BASE_URL=https://filesure-api.onrender.com`; live browser search verified. |
+| Live Cerebras smoke test | ⏳ Pending | Owner + agent | Key configured in Render only + explicit approval; follow [`testing.md`](docs/testing.md#6-manual-and-live-checks). |
+| Export AI chat transcripts | ⏳ Pending | Owner | Add real unedited exports to `ai-chats/` with share links; review for secrets before publishing. |
+| Update README with live URLs and status | ✅ Done | Agent | Live URLs, deployment status and verification record updated on 2026-12-27. |
 
 ## 8. Risks and mitigations
 
