@@ -33,8 +33,10 @@ services:
         value: "10"
       - key: TRUST_PROXY_HOPS
         value: "1"
+      # Production browser origin allowed by CORS. Update this value if the
+      # Vercel production domain changes (comma-separate multiple origins).
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://filesure-five.vercel.app
       - key: CEREBRAS_ENABLED
         value: "false"
       - key: CEREBRAS_API_KEY

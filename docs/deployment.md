@@ -144,7 +144,7 @@ SELECT status, COUNT(*) FROM companies GROUP BY status ORDER BY status;
 | Variable | Value | Notes |
 |---|---|---|
 | `DATABASE_URL` | `mysql://…?ssl=true` | Required. Secret. |
-| `FRONTEND_ORIGIN` | Vercel URL(s), comma-separated | See step 5.3 below; update after Vercel gives you the production domain. |
+| `FRONTEND_ORIGIN` | Vercel URL(s), comma-separated | Set in `render.yaml` to the production Vercel origin (`https://filesure-five.vercel.app`); update it if your Vercel domain changes. See step 5.3 below. |
 | `CEREBRAS_API_KEY` | empty (initially) | Leave blank until AI is approved; keep secret. |
 
 The Blueprint also sets `NODE_ENV=production`, `DB_SSL=true`, `DB_POOL_SIZE=10`, `TRUST_PROXY_HOPS=1`, `CEREBRAS_ENABLED=false`, `CEREBRAS_MODEL=qwen-3.8-27b`, `CEREBRAS_TIMEOUT_MS=8000`, `NODE_VERSION=22`. Render injects `PORT`; the API listens on it automatically.
@@ -196,21 +196,21 @@ The optional tuning variables from `apps/web/.env.example` (`VITE_SEARCH_DEBOUNC
 
 Note the production domain (for example `https://<project>.vercel.app`) and any preview domains you want to allow. Vercel serves the app at `/`; search state is stored in query parameters (`?q=...&state=...&status=...&page=2`), so no server-side routes are required.
 
-### 5.3 Update Render CORS and restart
+### 5.3 Configure Render CORS and restart
 
-Set `FRONTEND_ORIGIN` on the Render service to the exact browser origin(s), comma-separated, with no trailing slash:
-
-```text
-https://<project>.vercel.app
-```
-
-Add custom domains and any Vercel preview origins you use, for example:
+`FRONTEND_ORIGIN` is set in `render.yaml` to the production Vercel origin (currently `https://filesure-five.vercel.app`). The value must be the exact browser origin(s), comma-separated, with no trailing slash:
 
 ```text
-https://<project>.vercel.app,https://<project>-git-main-<team>.vercel.app
+https://filesure-five.vercel.app
 ```
 
-Save the Render environment change (the service restarts). Wildcard `*` is supported by the API but not recommended for production. A browser request from an origin not listed receives `403 CORS_ORIGIN_DENIED`.
+If your Vercel production domain differs, update the value in `render.yaml` and push, or edit `FRONTEND_ORIGIN` directly in the Render dashboard (the service restarts). Add custom domains and any Vercel preview origins you use, for example:
+
+```text
+https://filesure-five.vercel.app,https://filesure-git-main-<team>.vercel.app
+```
+
+Wildcard `*` is supported by the API but not recommended for production. A browser request from an origin not listed receives `403 CORS_ORIGIN_DENIED`.
 
 ---
 
