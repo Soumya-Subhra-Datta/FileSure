@@ -23,8 +23,14 @@ export class NotFoundError extends AppError {
 }
 
 export class DatabaseUnavailableError extends AppError {
-  constructor(message = 'The company database is temporarily unavailable.') {
+  constructor(
+    message = 'The company database is temporarily unavailable.',
+    options: { cause?: unknown } = {},
+  ) {
     super(503, 'DATABASE_UNAVAILABLE', message);
+    if (options.cause !== undefined) {
+      this.cause = options.cause;
+    }
   }
 }
 

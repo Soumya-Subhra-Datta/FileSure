@@ -41,10 +41,11 @@ describe('health and security middleware', () => {
   it('returns 503 when the database health check fails', async () => {
     const repo = new InMemoryCompanyRepository();
     repo.failPing = true;
-    const { app } = makeApp({ repo });
+    const { app, logger } = makeApp({ repo });
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(503);
     expect(res.body).toMatchObject({ status: 'degraded', database: 'down' });
+    expect(logger.warn).toHaveBeenCalledWith('Database readiness check failed: UNKNOWN_ERROR.');
   });
 
   it('reports liveness without touching the database even when it is down', async () => {

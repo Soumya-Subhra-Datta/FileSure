@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { describeDatabaseError } from '../db/diagnostics.js';
+import type { Logger } from '../middleware/errorHandler.js';
 import type { CompanyService } from '../modules/companies/companies.service.js';
 
 /**
@@ -9,9 +11,12 @@ import type { CompanyService } from '../modules/companies/companies.service.js';
  * `DATABASE_URL` cannot trap the service in a failed deploy loop.
  *
  * `/api/health` checks database connectivity and returns 503 when the database
- * is unreachable.
+ * is unreachable. Failures log only a safe driver error code.
  */
-export function createHealthRouter(companyService: CompanyService): Router {
+export function createHealthRouter(
+  companyService: CompanyService,
+  logger: Pick<Logger, 'warn'> = console,
+): Router {
   const router = Router();
 
   router.get('/live', (_req, res) => {
@@ -22,7 +27,8 @@ export function createHealthRouter(companyService: CompanyService): Router {
     try {
       await companyService.ping();
       res.json({ status: 'ok', database: 'up', timestamp: new Date().toISOString() });
-    } catch {
+    } catch (error) {
+      logger.warn(`Database readiness check failed: ${describeDatabaseError(error)}.`);
       res.status(503).json({ status: 'degraded', database: 'down', timestamp: new Date().toISOString() });
     }
   });

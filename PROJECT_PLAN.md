@@ -18,7 +18,7 @@ Build and ship a production-quality company-search platform for the supplied Fil
 | 1. Dataset audit | ✅ Complete | [`docs/data-audit.md`](docs/data-audit.md); checksum and counts verified on the supplied CSV. |
 | 2. Monorepo scaffold & tooling | ✅ Complete | npm workspaces, TypeScript, ESLint, Git ignore rules, env examples, lockfile. |
 | 3. Database schema & importer | ✅ Complete (code/tests) | Migrations `001`–`003`; importer CLI with dry-run/apply, transaction and audit log; 49 tests across `csv.test.ts` and `import.service.test.ts`. Local dry-run against the real CSV validated 600 rows with 0 issues; a database-backed dry-run is expected to plan 600 inserts and 90 aliases. Remote TiDB migration/import pending credentials. |
-| 4. Core API | ✅ Complete | Express app, search service, ranking, filters, details, `/api/live` liveness and `/api/health` readiness, security/CORS/rate limits, structured errors; 270 API tests total. |
+| 4. Core API | ✅ Complete | Express app, search service, ranking, filters, details, `/api/live` liveness and `/api/health` readiness with safe error diagnostics, security/CORS/rate limits, structured errors; 274 API tests total. |
 | 5. Core web workspace | ✅ Complete | React/Vite/Tailwind UI with search, filters, pagination, URL sync, details dialog, validation, loading/no-results/error states, responsive design. |
 | 6. Optional Cerebras assistant | ✅ Complete (code/tests) | Server-side SDK wrapper, `POST /api/ai/search-assist`, `GET /api/ai/status`, guarded UI flow, strict notice; mocked tests cover success and every failure type. Live smoke pending key + approval. |
 | 7. Browser E2E | ✅ Complete | 19 Playwright Chromium tests passing against synthetic mocked API. |
@@ -58,7 +58,7 @@ Build and ship a production-quality company-search platform for the supplied Fil
 
 ### Quality deliverables
 
-- [x] API tests: 270 passing / 9 files (Vitest + Supertest).
+- [x] API tests: 274 passing / 10 files (Vitest + Supertest).
 - [x] Web unit/component tests: 105 passing / 8 files (Vitest + RTL).
 - [x] Playwright E2E: 19 passing (Chromium; mocked synthetic API).
 - [x] Lint, typecheck and production builds pass across workspaces.
@@ -115,7 +115,7 @@ Run locally on 2026-12-26 (Windows, Node v22.22.2, npm 10.9.7):
 |---|---|
 | `npm run lint` | Pass (API + web, `--max-warnings=0`) |
 | `npm run typecheck` | Pass (API + web) |
-| `npm run test` | Pass — API 270/270 tests (9 files); web 105/105 tests (8 files) |
+| `npm run test` | Pass — API 274/274 tests (10 files); web 105/105 tests (8 files) |
 | `npm run build` | Pass — API `tsup` bundles; web Vite build (1,774 modules; JS 290.62 kB / gzip 88.24 kB; CSS 41.39 kB / gzip 10.48 kB) |
 | `npm run test:e2e` | Pass — 19/19 Chromium tests |
 | `npm run import:csv -- --file data/source/companies.csv --dry-run` | Pass (no DB configured) — 600 valid rows, `wouldImportRows: 600`, 0 failed/skipped, `dbCompared: false`, SHA-256 `fad7d590…a572e09`; 90 aliases expected once run with a database |

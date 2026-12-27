@@ -44,7 +44,7 @@ apps/
                         003_create_import_runs.sql
     scripts/            import-csv.ts
     src/                app, server, config, db, middleware, modules, routes, services
-    tests/              Vitest + Supertest suites (270 tests)
+    tests/              Vitest + Supertest suites (274 tests)
   web/                  React/Vite frontend, RTL tests, Playwright E2E
     e2e/                search.spec.ts, ai-assist.spec.ts (19 tests, mocked API)
     public/brand/       Official Filesure mark and wordmark PNGs
@@ -167,7 +167,7 @@ Run from the repository root:
 | `npm run import:csv -- [--file <path>] [--dry-run\|--apply]` | Validate and import the CSV. `--dry-run` is the default. |
 | `npm run lint` | ESLint in both workspaces with zero warnings allowed. |
 | `npm run typecheck` | TypeScript checks for API and web. |
-| `npm run test` / `test:api` / `test:web` | Vitest suites (270 API + 105 web tests). |
+| `npm run test` / `test:api` / `test:web` | Vitest suites (274 API + 105 web tests). |
 | `npm run test:e2e` | Build web and run the 19 Playwright Chromium tests. |
 | `npm run build` | Build API (`tsup`) and web (`vite build`). |
 | `npm run check` | `lint` → `typecheck` → `test` → `build`. |
@@ -208,7 +208,7 @@ Errors always use `{ "success": false, "error": { "code", "message", "details?" 
 
 | Suite | Location | Tests | Notes |
 |---|---|---:|---|
-| API unit/integration | `apps/api/tests` (Vitest + Supertest) | 270 | Config, CSV parsing/validation, importer idempotency, ranking, service, routes, security/CORS/limits, liveness/readiness probes, Cerebras wrapper with mocks. No DB or network. |
+| API unit/integration | `apps/api/tests` (Vitest + Supertest) | 274 | Config, CSV parsing/validation, importer idempotency, ranking, service, routes, security/CORS/limits, liveness/readiness probes, safe database error diagnostics, Cerebras wrapper with mocks. No DB or network. |
 | Web unit/components | `apps/web/src` (Vitest + RTL, 8 files) | 105 | Pure helpers, API client, full App and AI flows, validation, dialogs, focus, error handling. Synthetic fixtures only. |
 | End-to-end | `apps/web/e2e` (Playwright, 2 specs) | 19 | Real Chromium against the built app with `page.route('**/api/**')` synthetic mocks; covers desktop and mobile, search, filters, URL state, AI flows and failures. |
 
@@ -255,7 +255,7 @@ See [`PROJECT_PLAN.md`](PROJECT_PLAN.md) for scope, decisions, requirement trace
 
 - [x] Dataset audit, monorepo scaffold, API, database schema and idempotent importer
 - [x] Search UI, accessibility/responsive states, optional AI assistant
-- [x] Automated verification: 270 API tests, 105 web tests, 19 Playwright E2E tests, lint, typecheck, builds
+- [x] Automated verification: 274 API tests, 105 web tests, 19 Playwright E2E tests, lint, typecheck, builds
 - [x] CI, Render/Vercel configs, deployment/testing/API/architecture docs
 - [x] Pushed to the [public GitHub repository](https://github.com/Soumya-Subhra-Datta/FileSure) (`main`, 2 commits)
 - [ ] Provision TiDB Cloud, Render and Vercel; run production migrations/import and update the live URLs here

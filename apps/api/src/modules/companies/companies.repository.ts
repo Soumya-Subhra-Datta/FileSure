@@ -67,8 +67,10 @@ export class MySqlCompanyRepository implements CompanyRepository {
   async ping(): Promise<void> {
     try {
       await this.pool.query('SELECT 1 AS ok');
-    } catch {
-      throw new DatabaseUnavailableError();
+    } catch (error) {
+      // Preserve the underlying driver error so readiness checks can log its
+      // safe error code without exposing credentials or connection details.
+      throw new DatabaseUnavailableError(undefined, { cause: error });
     }
   }
 

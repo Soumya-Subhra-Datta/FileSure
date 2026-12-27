@@ -243,7 +243,7 @@ The official Filesure PNG brand assets were downloaded from `https://filesure.in
 - **Transport:** `DB_SSL=true` uses TLS 1.2+ with certificate verification (`rejectUnauthorized: true`); `DB_SSL_CA` can supply a custom CA PEM path. Render and Vercel terminate HTTPS.
 - **Headers / CORS / limits:** Helmet, explicit origin allowlist, 8 KB JSON limit, 200-char query limit, 50-row page limit, IP rate limits, `x-powered-by` disabled.
 - **Prompt safety:** query is sent as JSON data with instructions to ignore embedded instructions; output is schema-validated and sanitized; no records or secrets are sent.
-- **Logging:** server logs request errors at a high level without API keys. No analytics or tracking scripts are included.
+- **Logging:** server logs request errors at a high level without API keys. Database readiness failures log only a short driver error code (for example `ER_ACCESS_DENIED_ERROR`, `ETIMEDOUT`) via `/api/health` and a startup check — never credentials, hostnames, raw messages or connection strings. No analytics or tracking scripts are included.
 - **Health:** `/api/live` is a DB-independent liveness probe used by Render as the deploy health check path, so a database outage or bad `DATABASE_URL` cannot trap deploys in a 15-minute timeout loop. `/api/health` checks database connectivity and reports `degraded`/`down` (503) without blocking startup.
 - **Rate-limit scope:** default in-memory store is per instance. Horizontal scaling would need a shared store (for example Redis) or platform-level limits; for this single-instance deployment it is sufficient.
 

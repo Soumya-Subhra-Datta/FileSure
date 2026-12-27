@@ -75,7 +75,7 @@ export function createApp(options: CreateAppOptions): Express {
 
   // Liveness and database readiness probes are mounted before rate limiting so
   // platform health checks are never throttled.
-  app.use('/api', createHealthRouter(companyService));
+  app.use('/api', createHealthRouter(companyService, logger));
 
   if (rateLimitsEnabled) {
     app.use('/api/ai/search-assist', createAiRateLimiter(options.rateLimits?.ai));

@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config/env.js';
+import { describeDatabaseError } from './db/diagnostics.js';
 import { createPoolFromConfig } from './db/pool.js';
 import { MySqlCompanyRepository } from './modules/companies/companies.repository.js';
 import { CompanyService } from './modules/companies/companies.service.js';
@@ -25,6 +26,14 @@ const server = app.listen(config.port, () => {
       assistant.isEnabled() ? 'enabled' : 'disabled'
     }.`,
   );
+
+  // Surface a safe diagnostic code in platform logs when the database is not
+  // reachable at boot. It never logs credentials, hostnames or raw messages.
+  void companyService.ping().catch((error: unknown) => {
+    console.warn(
+      `Startup database readiness check failed: ${describeDatabaseError(error)}. /api/health will report degraded until connectivity is restored.`,
+    );
+  });
 });
 
 let shuttingDown = false;
