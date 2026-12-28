@@ -3998,7 +3998,7 @@ Also send the exact Vercel production domain (e.g. `https://filesure-xxxx.vercel
 
 ## Prompt
 
-do it urself
+can you do it urself?
 
 ## Reply
 
